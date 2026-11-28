@@ -102,6 +102,7 @@ it("a_pulled_file_writes_only_the_tables_it_has", () => {
   f.labels = ["did:plc:labeler"];
   f.lexicons.set("com.example.post", { backfill: true, tokenCost: 3, indexed: undefined });
   f.lexicons.set("com.example.quiet", {});
+  f.lexicons.set("com.example.free", { rateLimited: false });
   f.scripts.set("xrpc.query:com.example.hello", {
     description: 'Says "hi"',
     outboundXrpcs: ["com.other.get"],
@@ -118,6 +119,8 @@ it("a_pulled_file_writes_only_the_tables_it_has", () => {
   expect(scalar(at(post, "backfill"))).toBe(true);
   expect(scalar(at(post, "token_cost"))).toBe(3n);
   expect(at(post, "indexed")).toBeUndefined();
+  expect(at(post, "rate_limited")).toBeUndefined();
+  expect(scalar(at(raw, "lexicons", "com.example.free", "rate_limited"))).toBe(false);
   // Nothing to say, so not written at all.
   expect(at(raw, "lexicons", "com.example.quiet"), text).toBeUndefined();
   expect(text).toContain('[lexicons."com.example.post"]');

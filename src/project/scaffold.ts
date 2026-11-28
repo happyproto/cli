@@ -89,18 +89,24 @@ function happyviewToml(s: Scaffold): string {
 
 /**
  * `[lexicons."<nsid>"]`: only the settings that differ from a project lexicon's defaults (no
- * backfill, indexed, no token cost).
+ * backfill, indexed, no token cost, rate limited).
  */
 export interface LexiconSettings {
   backfill?: boolean | undefined;
   /** An `i64`. */
   tokenCost?: bigint | number | undefined;
   indexed?: boolean | undefined;
+  rateLimited?: boolean | undefined;
 }
 
 export const LexiconSettings = {
   isEmpty(l: LexiconSettings): boolean {
-    return l.backfill === undefined && l.tokenCost === undefined && l.indexed === undefined;
+    return (
+      l.backfill === undefined &&
+      l.tokenCost === undefined &&
+      l.indexed === undefined &&
+      l.rateLimited === undefined
+    );
   },
 } as const;
 
@@ -201,6 +207,7 @@ export class ProjectFile implements ProjectFileFields {
           if (l.backfill !== undefined) t.insert("backfill", value(l.backfill));
           if (l.tokenCost !== undefined) t.insert("token_cost", value(BigInt(l.tokenCost)));
           if (l.indexed !== undefined) t.insert("indexed", value(l.indexed));
+          if (l.rateLimited !== undefined) t.insert("rate_limited", value(l.rateLimited));
           return [nsid, t];
         }),
     );

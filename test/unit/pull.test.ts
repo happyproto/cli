@@ -209,6 +209,18 @@ it("lexicon_defaults_are_left_out", () => {
   expect(lexiconSettings(undefined, true, undefined, undefined).backfill).toBe(true);
 });
 
+it("rate_limited_is_written_only_when_off", () => {
+  expect(LexiconSettings.isEmpty(lexiconSettings("query", false, undefined, true, true))).toBe(
+    true,
+  );
+  // An instance from before the field answers without it.
+  expect(LexiconSettings.isEmpty(lexiconSettings("query", false, undefined, true, undefined))).toBe(
+    true,
+  );
+  const off = lexiconSettings("procedure", false, 5, true, false);
+  expect([off.tokenCost, off.rateLimited]).toEqual([5, false]);
+});
+
 it("the_env_example_names_keys_without_values", () => {
   const text = envExample(["API_TOKEN", "WEBHOOK"]);
   expect(text.endsWith("API_TOKEN=\nWEBHOOK=\n")).toBe(true);

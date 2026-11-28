@@ -137,21 +137,23 @@ export function safeRelPath(given: string): string | undefined {
 
 /**
  * `[lexicons."<nsid>"]` with only what differs from a project lexicon's defaults: no backfill,
- * no token cost, indexed (`project/lexicons.rs`). Backfill and indexing are about a collection,
- * so they are kept only for a record lexicon (or one whose type the instance didn't say): v2
- * sets backfill on every lexicon it stores.
+ * no token cost, indexed, rate limited (`project/lexicons.rs`). Backfill and indexing are about
+ * a collection, so they are kept only for a record lexicon (or one whose type the instance didn't
+ * say): v2 sets backfill on every lexicon it stores.
  */
 export function lexiconSettings(
   lexiconType: string | undefined,
   backfill: boolean,
   tokenCost: number | bigint | undefined,
   indexed: boolean | undefined,
+  rateLimited: boolean | undefined = undefined,
 ): LexiconSettings {
   const collection = lexiconType === undefined || lexiconType === "record";
   return {
     backfill: collection && backfill ? true : undefined,
     tokenCost,
     indexed: indexed !== undefined && collection && !indexed ? indexed : undefined,
+    rateLimited: rateLimited === false ? false : undefined,
   };
 }
 
