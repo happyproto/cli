@@ -625,7 +625,8 @@ HPY_HV_URL=http://127.0.0.1:9 HPY_HV_API_KEY=hv_0123456789abcdef0123456789abcdef
 -- registry plugin publish --version notsemver --dry-run
 -- update extra
 -- update --yes
--- --no-input update --json
+# Through the refusing proxy: unproxied, the Rust reference (an older alpha) updates itself.
+HTTPS_PROXY=http://127.0.0.1:9 -- --no-input update --json
 -- channel --json
 -- channel stable --no-input
 -- hv add
