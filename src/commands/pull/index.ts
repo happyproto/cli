@@ -64,7 +64,7 @@ import {
 import { type Candidate, candidates, resolveLock } from "../../project/resolve.ts";
 import {
   GITIGNORE,
-  type LexiconSettings,
+  LexiconSettings,
   type ModuleSettings,
   ProjectFile,
   type ScriptSettings,
@@ -458,13 +458,9 @@ export async function source(
       l.backfill,
       l.token_cost,
       l.indexed,
+      l.rate_limited,
     );
-    if (
-      settings.backfill !== undefined ||
-      settings.tokenCost !== undefined ||
-      settings.indexed !== undefined
-    )
-      out.toml.lexicons.set(l.id, settings);
+    if (!LexiconSettings.isEmpty(settings)) out.toml.lexicons.set(l.id, settings);
     onInstance.add(l.id);
     out.lexicons++;
   }
