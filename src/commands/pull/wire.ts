@@ -25,6 +25,8 @@ export interface Lexicon {
   token_cost: number | bigint | undefined;
   /** v3 only; v2 indexes every record lexicon. */
   indexed: boolean | undefined;
+  /** v3 only, and only from the release that added it: whether a query or procedure spends tokens. */
+  rate_limited: boolean | undefined;
   /** `manual` or `network` in both; v3 also says `project`, and repeats it as `layer`. */
   source: string | undefined;
   layer: string | undefined;
@@ -40,6 +42,7 @@ export const LEXICON = struct("Lexicon", {
   backfill: withDefault(bool, false),
   token_cost: withDefault(optional(i64), undefined),
   indexed: withDefault(optional(bool), undefined),
+  rate_limited: withDefault(optional(bool), undefined),
   source: optStr,
   layer: optStr,
   target_collection: optStr,
