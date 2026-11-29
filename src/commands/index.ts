@@ -17,6 +17,7 @@ import * as publish from "./publish.ts";
 import * as pull from "./pull/index.ts";
 import * as scaffold from "./scaffold.ts";
 import * as status from "./status.ts";
+import * as sync from "./sync.ts";
 import * as update from "./update.ts";
 
 export type Handler = (ctx: Ctx, args: Args) => Promise<void>;
@@ -39,6 +40,7 @@ export const HANDLERS: Record<string, Handler> = {
   "hv.deploy": deploy.run,
   "hv.env.push": env.push,
   "hv.pull": pull.run,
+  "hv.sync": sync.run,
   "hv.add": add.run,
   "hv.scaffold": scaffold.run,
   "hv.dev": dev.run,
