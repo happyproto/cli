@@ -71,6 +71,47 @@ if (!rust) {
 }
 const filter = args[0];
 
+/**
+ * Each hpy's own version, from `hpy --version`. The Rust reference is frozen at the
+ * last alpha that still had the crates, while the TypeScript hpy is released on, so
+ * the two never print the same version again. Each binary's own version string is
+ * written `$VERSION` in its output before the comparison (`hpy <v>`, the `hpy/<v>`
+ * user agent, `"version"` in `channel --json`): where and how it is printed still has
+ * to match, and other versions (a plugin's, a requested one) are untouched. The
+ * TypeScript hpy's version is checked against package.json below instead.
+ */
+async function ownVersion(cmd) {
+  const home = mkdtempSync(join(tmpdir(), "hpy-parity-"));
+  const r = await spawnStep(
+    cmd,
+    ["--version"],
+    { PATH: process.env.PATH, HOME: home, HPY_NO_UPDATE_CHECK: "1" },
+    home,
+    "",
+  );
+  rmSync(home, { recursive: true, force: true });
+  const match = /^hpy (\S+)\n$/.exec(r.stdout);
+  if (r.code !== 0 || !match) {
+    console.error(
+      `${cmd.join(" ")} --version printed ${JSON.stringify(r.stdout)} (exit ${r.code})`,
+    );
+    process.exit(2);
+  }
+  return match[1];
+}
+const rustVersion = await ownVersion([rust]);
+const tsVersion = await ownVersion(tsCmd);
+const packageVersion = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
+if (tsVersion !== packageVersion) {
+  console.error(
+    `the TypeScript hpy says it is ${tsVersion}, but package.json says ${packageVersion}`,
+  );
+  process.exit(1);
+}
+console.log(
+  `versions: rust ${rustVersion}, ts ${tsVersion} (package.json ${packageVersion}); compared as $VERSION`,
+);
+
 const cases = readFileSync(join(here, "cases.txt"), "utf8")
   .split("\n")
   .filter((l) => l.trim() !== "" && !l.startsWith("#"));
@@ -173,6 +214,7 @@ function netbin(home, env, mode) {
  * ENV=VALUE ($HOME in VALUE is the case's HOME).
  */
 async function run(cmd, line, mock) {
+  const version = cmd === tsCmd ? tsVersion : rustVersion;
   const [pre, argvText] = line.startsWith("-- ") ? ["", line.slice(3)] : line.split(" -- ");
   const tags = pre.split(" ").filter(Boolean);
   const sub = (t) => (mock ? t.replaceAll("$MOCK", mock.url) : t);
@@ -248,6 +290,8 @@ async function run(cmd, line, mock) {
       // …even where a report wrapped the name across its gutter.
       .replace(/hpy-parity-(\n {2}│ )?[A-Za-z0-9]{6}/g, "hpy-parity-$1XXXXXX")
       .replaceAll(mock?.url ?? "\0", "$MOCK")
+      // The binary's own version (see ownVersion).
+      .replaceAll(version, "$VERSION")
       // The network's name and subnet derive from the project's path, which HOME is in.
       .replaceAll(netState?.hash ?? "\0", "HASH")
       .replaceAll(netState?.subnet ?? "\0", "$SUBNET");
@@ -295,5 +339,14 @@ for (const line of cases) {
   if (!errSame) console.log(`        stderr:\n--- rust\n${a.stderr}--- ts\n${b.stderr}---`);
 }
 console.log(`\n${cases.length} cases: ${failed} failing, ${stderrOnly} differing only on stderr`);
+// A case that lets the Rust hpy reach GitHub can make it update itself in place, and every
+// later case (and the next run) would then compare the TypeScript hpy with itself.
+const rustAfter = await ownVersion([rust]);
+if (rustAfter !== rustVersion) {
+  console.error(
+    `the Rust reference changed during the run (${rustVersion} → ${rustAfter}): a case let it update itself`,
+  );
+  failed++;
+}
 await mock?.stop();
 process.exit(failed > 0 || (strictStderr && stderrOnly > 0) ? 1 : 0);
