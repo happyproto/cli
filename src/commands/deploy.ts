@@ -2,7 +2,9 @@
 // its plugins from happyview.lock, then its lexicons, scripts and modules.
 import {
   type DeployedProject,
+  type Drifted,
   deployEmpty,
+  type PluginDrift,
   type ProjectDeploy,
   problemText,
 } from "../atproto/admin.ts";
@@ -154,6 +156,73 @@ function showProject(ctx: Ctx, preview: ProjectDeploy): void {
   for (const w of preview.warnings) ctx.out.status(`warning: ${problemText(w)}`);
 }
 
+/** A dashboard edit, as one line. */
+function driftLine(d: Drifted): string {
+  const what = singular(d.kind);
+  const where = d.key.length ? `${d.path} ${d.key.join(".")}` : d.path;
+  const both = d.state === "conflict" ? "; also changed here" : "";
+  return `  • ${what} ${d.id} (${where}), by ${d.by} at ${d.at}${both}`;
+}
+
+/**
+ * The plugins the instance runs at other versions than the last deploy recorded, which this
+ * deploy would move back. One already at the version the lock pins is no change.
+ */
+export function pluginDrift(drift: PluginDrift[], lock: Lockfile): string[] {
+  const lines: string[] = [];
+  for (const d of drift) {
+    const locked = lock.plugins.find((p) => p.id === d.id);
+    if ((locked?.version ?? null) === d.installed) continue;
+    const was = d.deployed ?? "not installed";
+    const now = d.installed ?? "uninstalled";
+    lines.push(`  • plugin ${d.id}: deployed ${was}, now ${now} on the instance`);
+  }
+  return lines;
+}
+
+/**
+ * Changes made on the instance since the last deploy, which this one would undo. Refused
+ * unless forced: `hpy happyview sync` brings them into the project first. A dry run only
+ * reports them.
+ */
+function refuseDrift(
+  ctx: Ctx,
+  url: string,
+  preview: ProjectDeploy | null,
+  lock: Lockfile,
+  mode: "report" | "force" | "refuse",
+): Json {
+  const files = (preview?.drift ?? []).map(driftLine);
+  const plugins = pluginDrift(preview?.pluginDrift ?? [], lock);
+  const drift: Json = {
+    edits: (preview?.drift ?? []).map((d) => ({
+      kind: d.kind,
+      id: d.id,
+      path: d.path,
+      key: d.key,
+      state: d.state,
+      at: d.at,
+      by: d.by,
+    })),
+    plugins,
+  };
+  if (files.length === 0 && plugins.length === 0) return drift;
+  const listed = [...files, ...plugins].join("\n");
+  if (mode === "report") {
+    ctx.out.status(
+      `warning: ${url} was changed since the last deploy, and deploying would undo it:\n${listed}\nRun \`hpy happyview sync\` first, or deploy with --force`,
+    );
+    return drift;
+  }
+  if (mode === "force") {
+    ctx.out.status(`warning: overwriting changes made on ${url} since the last deploy:\n${listed}`);
+    return drift;
+  }
+  throw Failure.usage(
+    `${url} was changed since the last deploy, and this deploy would undo it:\n${listed}\nRun \`hpy happyview sync\` to bring the changes into the project, or deploy with --force to overwrite them`,
+  );
+}
+
 function projectJson(p: ProjectDeploy): Json {
   const changes: { [k: string]: Json } = {};
   for (const [kind, c] of Object.entries(p.changes))
@@ -230,8 +299,18 @@ async function deploy(
     preview = null;
   }
 
+  const force = args.force === true;
+  const drift = refuseDrift(
+    ctx,
+    url,
+    preview,
+    lock,
+    dryRun ? "report" : force ? "force" : "refuse",
+  );
+
   if (dryRun) {
     ctx.out.done("Dry run: nothing was changed.", {
+      drift,
       instance: url,
       dryRun: true,
       plugins: { planned: labels(plan.steps), unchanged: plan.unchanged, kept: plan.kept },
@@ -288,7 +367,7 @@ async function deploy(
   } else {
     let done: ProjectDeploy;
     try {
-      done = await admin.deployProject(b.bytes, false, seen);
+      done = await admin.deployProject(b.bytes, false, seen, force);
     } catch (e) {
       throw stopped(e);
     }

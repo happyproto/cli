@@ -213,3 +213,27 @@ it("auth_plugins_are_not_the_projects_to_remove", () => {
   expect(p.steps).toEqual([]);
   expect(p.kept).toEqual([]);
 });
+
+// --- drift since the last deploy
+
+it("plugin_drift_skips_a_plugin_the_lock_already_moved_to", async () => {
+  const { pluginDrift } = await import("../../src/commands/deploy.ts");
+  const lock = {
+    plugins: [
+      { id: "lua", version: "1.1.0" },
+      { id: "js", version: "2.0.0" },
+    ],
+  };
+  const lines = pluginDrift(
+    [
+      { id: "lua", deployed: "1.0.0", installed: "1.1.0" },
+      { id: "js", deployed: "2.0.0", installed: "2.1.0" },
+      { id: "wasm", deployed: null, installed: "0.1.0" },
+    ],
+    lock as unknown as Parameters<typeof pluginDrift>[1],
+  );
+  expect(lines).toEqual([
+    "  • plugin js: deployed 2.0.0, now 2.1.0 on the instance",
+    "  • plugin wasm: deployed not installed, now 0.1.0 on the instance",
+  ]);
+});
