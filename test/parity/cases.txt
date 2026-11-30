@@ -651,7 +651,9 @@ HTTPS_PROXY=http://127.0.0.1:9 -- --no-input update --json
 -- completion
 -- help hv dev
 -- help nope
--- hv help deploy
+# `hv help <command>` through a command whose help the frozen Rust reference still shares:
+# deploy's gained --force (HAP-548).
+-- hv help pull
 -- registry help
 -- -V registry
 -- registry -V
