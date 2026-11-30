@@ -458,3 +458,79 @@ it("a_refusal_whose_error_is_not_a_string_names_only_the_status", async () => {
   const err = await fails(Admin.withKey(s.url, KEY).remove("p"));
   expect(err.message).toBe(`${s.url} refused removing p (HTTP 400 Bad Request)`);
 });
+
+it("the_deployed_project_carries_its_base_and_drift", async () => {
+  const s = await start();
+  s.given("GET", "/admin/project", {
+    json: {
+      sha256: "now",
+      deployed_at: "2026-11-29T20:00:00Z",
+      deployed_by: "did:plc:me",
+      origin: "dashboard",
+      base: { sha256: "base", deployed_at: "2026-11-28T20:00:00Z", deployed_by: "did:plc:me" },
+      drift: [
+        {
+          kind: "lexicon",
+          id: "com.example.thing",
+          path: "happyview.toml",
+          key: ["lexicons", "com.example.thing", "indexed"],
+          at: "2026-11-29T20:00:00Z",
+          by: "did:plc:editor",
+        },
+      ],
+      plugin_drift: [{ id: "lua", deployed: "1.0.0", installed: "1.1.0" }],
+    },
+  });
+  const deployed = await Admin.withKey(s.url, KEY).project();
+  expect(deployed?.origin).toBe("dashboard");
+  expect(deployed?.base?.sha256).toBe("base");
+  expect(deployed?.drift[0]?.key).toEqual(["lexicons", "com.example.thing", "indexed"]);
+  expect(deployed?.pluginDrift).toEqual([{ id: "lua", deployed: "1.0.0", installed: "1.1.0" }]);
+});
+
+it("an_older_happyview_reports_no_base_and_no_drift", async () => {
+  const s = await start();
+  s.given("GET", "/admin/project", {
+    json: { sha256: "abc", deployed_at: "2026-10-28T20:00:00Z", deployed_by: "did:plc:me" },
+  });
+  const deployed = await Admin.withKey(s.url, KEY).project();
+  expect(deployed?.base).toBeNull();
+  expect(deployed?.drift).toEqual([]);
+  expect(deployed?.pluginDrift).toEqual([]);
+});
+
+it("a_forced_deploy_says_so", async () => {
+  const s = await start();
+  s.given(
+    "PUT",
+    "/admin/project",
+    {
+      json: {
+        ...deployAnswer(false),
+        drift: [
+          {
+            kind: "script",
+            id: "job.run:tidy",
+            path: "src/jobs/tidy.lua",
+            state: "remote",
+            at: "t",
+            by: "did:plc:editor",
+          },
+        ],
+      },
+    },
+    query("force", "true"),
+  ).expect(1);
+  const out = await Admin.withKey(s.url, KEY).deployProject(Buffer.from("b"), false, null, true);
+  expect(out.drift[0]?.state).toBe("remote");
+  expect(out.drift[0]?.key).toEqual([]);
+});
+
+it("a_kept_bundle_is_read_and_a_missing_one_is_none", async () => {
+  const s = await start();
+  s.given("GET", "/admin/project/bundles/abc", { body: Buffer.from("gz") });
+  s.given("GET", "/admin/project/bundles/gone", { status: 404, json: { error: "gone" } });
+  const admin = Admin.withKey(s.url, KEY);
+  expect(Buffer.from((await admin.projectBundle("abc")) ?? []).toString()).toBe("gz");
+  expect(await admin.projectBundle("gone")).toBeNull();
+});

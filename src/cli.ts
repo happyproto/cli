@@ -375,6 +375,10 @@ export function buildCli(_version: string, sink: (i: Invocation) => void): Comma
     .addOption(urlOpt())
     .option("--dry-run", "Show what would change on the instance without changing it.")
     .option(
+      "--force",
+      "Deploy over changes made on the instance since the last deploy, which would be lost.",
+    )
+    .option(
       "--prune-plugins",
       "Also uninstall interpreters and libraries that happyview.lock doesn't list.",
     )
@@ -428,6 +432,19 @@ export function buildCli(_version: string, sink: (i: Invocation) => void): Comma
     .option(
       "--dry-run",
       "Print the files and the happyview.toml a pull would write, and write nothing.",
+    );
+  leaf(
+    hv,
+    "sync",
+    "Bring changes made on the instance since the last deploy into the project.",
+    "hv.sync",
+    sink,
+  )
+    .addOption(urlOpt())
+    .option("--dry-run", "Print the changes as a unified diff, and write nothing.")
+    .option(
+      "--theirs",
+      "Where a file was changed both here and on the instance, take the instance's version.",
     );
 
   return hpy;
