@@ -1,0 +1,17 @@
+[
+  {
+    "case": "-- hv help deploy",
+    "reason": "deploy gained --force, which the frozen Rust reference doesn't have",
+    "pr": "happyproto/cli#42"
+  },
+  {
+    "case": "-- hv",
+    "reason": "hv's subcommand list gained sync, which the frozen Rust reference doesn't have",
+    "pr": "happyproto/cli#42"
+  },
+  {
+    "case": "-- hv --no-input",
+    "reason": "hv's subcommand list gained sync, which the frozen Rust reference doesn't have",
+    "pr": "happyproto/cli#42"
+  }
+]

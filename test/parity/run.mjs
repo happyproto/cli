@@ -7,6 +7,11 @@
 // Exits 1 when any case's exit code, stdout, kept files or mock requests
 // differ. stderr differences are listed but do not fail the run unless
 // --strict-stderr is given.
+//
+// The Rust reference is frozen, so a feature that only the TypeScript hpy has
+// changes some cases on purpose. divergences.json lists each such case with why
+// and the PR that made it: its differences are printed and do not fail the run.
+// A listed case that matches again fails, so the list can't outlive its reason.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -306,8 +311,13 @@ async function run(cmd, line, mock) {
 
 const mock = cases.some((l) => l.includes("@mock")) ? await startMock() : undefined;
 
+/** @type {{ case: string, reason: string, pr: string }[]} */
+const divergences = JSON.parse(readFileSync(join(here, "divergences.json"), "utf8"));
+const expected = new Map(divergences.map((d) => [d.case, d]));
+
 let failed = 0;
 let stderrOnly = 0;
+let diverged = 0;
 for (const line of cases) {
   if (filter && !line.includes(filter)) continue;
   if (offline && line.includes("@net")) continue;
@@ -317,6 +327,25 @@ for (const line of cases) {
   const same =
     a.code === b.code && a.stdout === b.stdout && a.files === b.files && a.requests === b.requests;
   const errSame = a.stderr === b.stderr;
+  const divergence = expected.get(line);
+  if (divergence && same && errSame) {
+    failed++;
+    console.log(`FAIL    ${line}`);
+    console.log(
+      `        listed in divergences.json (${divergence.pr}) but matches the Rust reference; remove it`,
+    );
+    continue;
+  }
+  if (divergence) {
+    diverged++;
+    console.log(`diverge ${line}`);
+    console.log(`        expected: ${divergence.reason} (${divergence.pr})`);
+    if (a.code !== b.code) console.log(`        exit: rust ${a.code}, ts ${b.code}`);
+    if (a.stdout !== b.stdout)
+      console.log(`        stdout:\n--- rust\n${a.stdout}--- ts\n${b.stdout}---`);
+    if (!errSame) console.log(`        stderr:\n--- rust\n${a.stderr}--- ts\n${b.stderr}---`);
+    continue;
+  }
   if (same && errSame) {
     console.log(`ok      ${line}`);
     if (show) console.log(`        exit ${a.code}\n${a.stdout}${a.stderr}`);
@@ -338,7 +367,14 @@ for (const line of cases) {
   }
   if (!errSame) console.log(`        stderr:\n--- rust\n${a.stderr}--- ts\n${b.stderr}---`);
 }
-console.log(`\n${cases.length} cases: ${failed} failing, ${stderrOnly} differing only on stderr`);
+console.log(
+  `\n${cases.length} cases: ${failed} failing, ${stderrOnly} differing only on stderr, ${diverged} diverging as divergences.json expects`,
+);
+const unknown = divergences.filter((d) => !cases.includes(d.case)).map((d) => d.case);
+if (unknown.length) {
+  console.error(`divergences.json names cases cases.txt doesn't have: ${unknown.join(", ")}`);
+  failed++;
+}
 // A case that lets the Rust hpy reach GitHub can make it update itself in place, and every
 // later case (and the next run) would then compare the TypeScript hpy with itself.
 const rustAfter = await ownVersion([rust]);
