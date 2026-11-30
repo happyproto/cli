@@ -55,7 +55,9 @@ async function fetchBundle(admin: Admin, sha256: string, which: string): Promise
   try {
     return bundleFiles(bytes);
   } catch (e) {
-    throw Failure.runtime(`${admin.base} sent an unreadable ${which} bundle: ${String(e)}`);
+    throw Failure.runtime(
+      `${admin.base} sent a ${which} bundle sync can't use: ${(e as Error).message ?? String(e)}`,
+    );
   }
 }
 
@@ -122,15 +124,18 @@ export async function run(ctx: Ctx, args: Args): Promise<void> {
       `${url} runs a HappyView that doesn't keep dashboard edits to a deployed project apart; compare with \`hpy happyview pull --diff\``,
     );
 
-  const files =
-    deployed.drift.length === 0
-      ? { writes: [], conflicts: [] }
-      : plan(
-          await fetchBundle(admin, deployed.base.sha256, "last deployed"),
-          await fetchBundle(admin, deployed.sha256, "current"),
-          (p) => readLocal(root, p),
-          theirs,
-        );
+  let files: { writes: Write[]; conflicts: Conflict[] } = { writes: [], conflicts: [] };
+  if (deployed.drift.length > 0) {
+    const base = await fetchBundle(admin, deployed.base.sha256, "last deployed");
+    const current = await fetchBundle(admin, deployed.sha256, "current");
+    try {
+      files = plan(base, current, (p) => readLocal(root, p), theirs);
+    } catch (e) {
+      throw Failure.runtime(
+        `could not merge happyview.toml: ${(e as Error).message ?? String(e)}; fix it so it parses, then sync again`,
+      );
+    }
+  }
   const lock = (() => {
     try {
       return Lockfile.load(root);

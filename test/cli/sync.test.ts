@@ -96,7 +96,7 @@ const EDITS = [
   },
 ];
 
-async function instance(): Promise<MockServer> {
+async function instance(withLua = true): Promise<MockServer> {
   const s = await MockServer.start();
   server = s;
   const lua = {
@@ -115,7 +115,9 @@ async function instance(): Promise<MockServer> {
       version_uri: versionUri(PUB, "lua", "1.1.0"),
     },
   };
-  s.given("GET", "/admin/plugins", { json: { plugins: [lua], encryption_configured: true } });
+  s.given("GET", "/admin/plugins", {
+    json: { plugins: withLua ? [lua] : [], encryption_configured: true },
+  });
   s.given("GET", "/admin/project", {
     json: {
       sha256: "now",
@@ -258,5 +260,31 @@ describe("drift since the last deploy", () => {
     const theirs = await hpy(home, ["hv", "sync", "--theirs"], { cwd: project });
     expect(theirs.code, theirs.stderr).toBe(0);
     expect(readFileSync(join(project, DOC), "utf8")).toBe(lexicon("two"));
+  });
+
+  it("deploy_judges_drift_itself_before_installing_pending_plugins", async () => {
+    const project = projectDir();
+    // lua is still to be installed, so the instance can't build the project for the preview.
+    const s = await instance(false);
+    mountBundles(s);
+    s.given(
+      "PUT",
+      "/admin/project",
+      {
+        status: 422,
+        json: {
+          error: "InvalidProject",
+          message: "the project did not build, so nothing was applied",
+          problems: [{ path: DOC, message: "no interpreter" }],
+        },
+      },
+      query("dry_run", "true"),
+    );
+    s.given("POST", "*", { status: 500 }).expect(0);
+    s.given("PUT", "/admin/project", { status: 500 }, query("dry_run", "false")).expect(0);
+    const r = await hpy(home, ["hv", "deploy", "--yes"], { cwd: project });
+    expect(r.code, r.stderr).toBe(2);
+    expect(r.stderr).toContain("lexicon com.example.thing");
+    expect(r.stderr).toContain("hpy happyview sync");
   });
 });

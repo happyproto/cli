@@ -24,7 +24,25 @@ import { CONFIG_FILE } from "./config.ts";
 /** A bundle's files by project path. */
 export type Files = Map<string, Uint8Array>;
 
-/** The regular files of a `.tar.gz` bundle by path. Throws on an unreadable archive. */
+/**
+ * Why `path`, as a bundle names it, can't be written under a project, or undefined when it can:
+ * a plain relative path to `happyview.toml`, under `src/` or under `.happyview/build/`. The
+ * instance checks the same on a deploy; sync checks again, since it writes what it is sent.
+ */
+export function unsafePath(path: string): string | undefined {
+  if (path.startsWith("/")) return "is an absolute path";
+  if (path.includes("\\")) return "contains a backslash";
+  if (path.includes("\0")) return "contains a NUL";
+  const parts = path.split("/");
+  if (parts.some((p) => p === "" || p === "." || p === ".."))
+    return "is not a plain relative path inside the project";
+  if (/^[A-Za-z]:/.test(path)) return "names a drive";
+  if (path === CONFIG_FILE || path.startsWith("src/") || path.startsWith(".happyview/build/"))
+    return undefined;
+  return "is not part of a project";
+}
+
+/** The regular files of a `.tar.gz` bundle by path. Throws on an unreadable archive or an unsafe path. */
 export function bundleFiles(gz: Uint8Array): Files {
   const out: Files = new Map();
   for (const entry of tarEntries(gunzipSync(gz))) {
@@ -32,6 +50,8 @@ export function bundleFiles(gz: Uint8Array): Files {
     if (entry.type !== 0x30 && entry.type !== 0) continue;
     let path = entry.path;
     while (path.startsWith("./")) path = path.slice(2);
+    const why = unsafePath(path);
+    if (why !== undefined) throw new Error(`\`${path}\` ${why}`);
     out.set(path, entry.data);
   }
   return out;
@@ -146,8 +166,9 @@ function setAt(doc: DocumentMut, path: string[], item: Item): void {
     if (!next) {
       if (t instanceof Table) {
         const made = new Table();
-        // Only the table that holds the value gets a header of its own.
+        // Only the table that holds the value gets a header of its own, set off by a blank line.
         made.setImplicit(n < path.length - 2);
+        if (!made.implicit) made.decor.prefix = "\n";
         t.insert(k, made);
         next = made;
       } else {
@@ -228,8 +249,30 @@ export function mergeToml(
   const i = DocumentMut.parse(instance);
   const l = DocumentMut.parse(local);
   const conflicts: string[][] = [];
+  // A table the instance removed whole (a lexicon or script deleted there) goes whole: unless
+  // it was changed here too, which is a conflict rather than a removal of what was added.
+  const gone: string[][] = [];
+  const walk = (t: Table | InlineTable, path: string[]) => {
+    for (const [k, item] of t.iter()) {
+      const here = [...path, k];
+      const child = asTableLike(item);
+      if (!child) continue;
+      if (path.length > 0 && at(i, here) === undefined) gone.push(here);
+      else walk(child, here);
+    }
+  };
+  walk(b.root, []);
+  const under = (path: string[], table: string[]) =>
+    table.length <= path.length && table.every((k, n) => path[n] === k);
+  for (const table of gone) {
+    const lt = at(l, table);
+    if (lt === undefined) continue;
+    if (!plainEq(lt, at(b, table)) && !theirs) conflicts.push(table);
+    else removeAt(l, table);
+  }
   const keys = new Map([...leaves(b), ...leaves(i)]);
   for (const path of [...keys.values()].sort((x, y) => (x.join("\0") < y.join("\0") ? -1 : 1))) {
+    if (gone.some((t) => under(path, t))) continue;
     const bv = at(b, path);
     const iv = at(i, path);
     if (plainEq(bv, iv)) continue;
@@ -247,4 +290,50 @@ export function mergeToml(
     else setAt(l, path, iv);
   }
   return { text: l.toString(), conflicts };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Drift, judged here when the instance can't judge it
+
+/** A dashboard edit as `GET /admin/project` lists it. */
+export interface EditPlace {
+  kind: string;
+  id: string;
+  path: string;
+  key: string[];
+}
+
+function placeValue(e: EditPlace, files: Files): string {
+  const raw = files.get(e.path);
+  if (e.key.length === 0) return raw === undefined ? "absent" : Buffer.from(raw).toString("base64");
+  let doc: DocumentMut;
+  try {
+    doc = DocumentMut.parse(raw === undefined ? "" : Buffer.from(raw).toString("utf8"));
+  } catch {
+    return "unreadable";
+  }
+  const item = at(doc, e.key);
+  if (e.kind === "network_lexicon" || e.kind === "labeler")
+    return String(members(item).includes(e.id));
+  return JSON.stringify(plain(item) ?? null);
+}
+
+/**
+ * How a local bundle stands against each edit, as the instance's deploy check judges it: left
+ * out when the bundle already carries it, `remote` when the bundle still has the base's
+ * version, `conflict` otherwise. For when the instance can't build the project to say so.
+ */
+export function classify<T extends EditPlace>(
+  edits: readonly T[],
+  base: Files,
+  instance: Files,
+  local: Files,
+): (T & { state: string })[] {
+  const out: (T & { state: string })[] = [];
+  for (const e of edits) {
+    const ours = placeValue(e, local);
+    if (ours === placeValue(e, instance)) continue;
+    out.push({ ...e, state: ours === placeValue(e, base) ? "remote" : "conflict" });
+  }
+  return out;
 }
