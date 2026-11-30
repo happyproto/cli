@@ -45,7 +45,9 @@ HPY_CREDENTIAL_STORE=vault -- registry whoami
 -- -h
 -- help
 -- help registry plugin
--- hv
+# A group run without its subcommand, through registry: hv's list gained sync (HAP-548),
+# which the frozen Rust reference doesn't have.
+-- registry
 -- hv env
 -- registry plugin publish --version 1 -h
 -- hv dev --help
@@ -687,7 +689,7 @@ HTTPS_PROXY=http://127.0.0.1:9 -- --no-input update --json
 -- help -h
 -- registry plugin help
 -- registry --json
--- hv --no-input
+-- hv env --no-input
 -- --no-input
 -- --json
 -- -C .
