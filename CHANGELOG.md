@@ -1,3 +1,15 @@
+# [1.0.0-alpha.35](https://github.com/happyproto/cli/compare/v1.0.0-alpha.34...v1.0.0-alpha.35) (2026-11-30)
+
+
+### Bug Fixes
+
+* **sync:** check bundle paths, conflict on removed tables, judge drift before plugin steps ([795f7bc](https://github.com/happyproto/cli/commit/795f7bc5b507fbdcc6be0e73ea4e2f841db445c0))
+
+
+### Features
+
+* **deploy:** refuse to undo dashboard edits, and add hv sync to bring them in ([9bcd055](https://github.com/happyproto/cli/commit/9bcd055fb54688d291e543e523d25bef10c18cd1))
+
 # [1.0.0-alpha.34](https://github.com/happyproto/cli/compare/v1.0.0-alpha.33...v1.0.0-alpha.34) (2026-11-29)
 
 
