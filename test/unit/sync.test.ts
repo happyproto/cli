@@ -2,9 +2,17 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { expect, it } from "vitest";
 import { bundle } from "../../src/project/bundle.ts";
-import { bundleFiles, type Files, mergeToml, plan } from "../../src/project/sync.ts";
+import {
+  bundleFiles,
+  classify,
+  type Files,
+  mergeToml,
+  plan,
+  unsafePath,
+} from "../../src/project/sync.ts";
 
 const enc = (s: string) => Buffer.from(s, "utf8");
 const files = (pairs: Record<string, string>): Files =>
@@ -116,4 +124,91 @@ it("a_bundle_reads_back_as_its_files", () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+it("a_table_the_instance_removed_but_was_changed_here_conflicts", () => {
+  const instance = BASE.replace('[lexicons."com.example.thing"]\nindexed = true # watched\n', "");
+  const mine = BASE.replace(
+    "indexed = true # watched",
+    "indexed = true # watched\nbackfill = true",
+  );
+  const out = mergeToml(BASE, instance, mine, false);
+  expect(out.conflicts).toEqual([["lexicons", "com.example.thing"]]);
+  expect(out.text).toBe(mine);
+  const theirs = mergeToml(BASE, instance, mine, true);
+  expect(theirs.conflicts).toEqual([]);
+  expect(theirs.text).not.toContain("com.example.thing");
+});
+
+it("a_new_table_is_set_off_by_a_blank_line", () => {
+  const instance = `${BASE}\n[lexicons."com.example.other"]\nrate_limited = false\n`;
+  const out = mergeToml(BASE, instance, BASE, false);
+  expect(out.text).toContain('# watched\n\n[lexicons."com.example.other"]');
+});
+
+it("unsafe_bundle_paths_are_named", () => {
+  for (const bad of [
+    "/etc/passwd",
+    "../x",
+    "src/../../x",
+    "src//x.lua",
+    "src/./x.lua",
+    "src\\x.lua",
+    "C:/x",
+    ".env",
+    "README.md",
+    ".happyview/plugins/x.wasm",
+  ])
+    expect(unsafePath(bad), bad).toBeDefined();
+  for (const good of ["happyview.toml", "src/lexicons/a/b.json", ".happyview/build/m.wasm"])
+    expect(unsafePath(good), good).toBeUndefined();
+});
+
+function rawTarGz(name: string, body: string): Uint8Array {
+  const h = Buffer.alloc(512);
+  h.write(name, 0, 100, "latin1");
+  h.write("0000644\0", 100, 8, "latin1");
+  h.write("0000000\0", 108, 8, "latin1");
+  h.write("0000000\0", 116, 8, "latin1");
+  h.write(`${body.length.toString(8).padStart(11, "0")}\0`, 124, 12, "latin1");
+  h.write("00000000000\0", 136, 12, "latin1");
+  h[156] = 0x30;
+  h.write("ustar\u000000", 257, 8, "latin1");
+  h.fill(0x20, 148, 156);
+  let sum = 0;
+  for (const b of h) sum += b;
+  h.write(`${sum.toString(8).padStart(6, "0")}\0 `, 148, 8, "latin1");
+  const data = Buffer.alloc(Math.ceil(body.length / 512) * 512);
+  data.write(body, "latin1");
+  return gzipSync(Buffer.concat([h, data, Buffer.alloc(1024)]));
+}
+
+it("a_bundle_with_an_unsafe_path_is_refused", () => {
+  expect(() => bundleFiles(rawTarGz("../../outside", "x"))).toThrow(/outside/);
+  expect(bundleFiles(rawTarGz("src/ok.lua", "x")).get("src/ok.lua")).toBeDefined();
+});
+
+it("drift_is_judged_by_file_key_and_membership", () => {
+  const key = {
+    kind: "lexicon",
+    id: "com.example.thing",
+    path: "happyview.toml",
+    key: ["lexicons", "com.example.thing", "indexed"],
+  };
+  const doc = { kind: "lexicon", id: "com.example.thing", path: DOC, key: [] };
+  const base = files({ "happyview.toml": BASE, [DOC]: "a" });
+  const instance = files({
+    "happyview.toml": BASE.replace("indexed = true", "indexed = false"),
+    [DOC]: "b",
+  });
+  const carried = files({
+    "happyview.toml": `# mine\n${BASE.replace("indexed = true", "indexed = false")}`,
+    [DOC]: "b",
+  });
+  expect(classify([key, doc], base, instance, carried)).toEqual([]);
+  expect(classify([key, doc], base, instance, base).map((d) => d.state)).toEqual([
+    "remote",
+    "remote",
+  ]);
+  expect(classify([doc], base, instance, files({ [DOC]: "c" }))[0]?.state).toBe("conflict");
 });

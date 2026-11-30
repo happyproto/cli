@@ -1,6 +1,7 @@
 // commands/happyview/deploy.rs: `hpy hv deploy`, which makes an instance match the project:
 // its plugins from happyview.lock, then its lexicons, scripts and modules.
 import {
+  type Admin,
   type DeployedProject,
   type Drifted,
   deployEmpty,
@@ -25,6 +26,7 @@ import {
 import { LOCK_FILE, Lockfile } from "../project/lock.ts";
 import { buildAll, Toolchain } from "../project/modules.ts";
 import { projectRoot } from "../project/prepare.ts";
+import { bundleFiles, classify } from "../project/sync.ts";
 import * as instance from "./instance.ts";
 
 /**
@@ -188,14 +190,15 @@ export function pluginDrift(drift: PluginDrift[], lock: Lockfile): string[] {
 function refuseDrift(
   ctx: Ctx,
   url: string,
-  preview: ProjectDeploy | null,
+  found: Drifted[],
+  pluginsFound: PluginDrift[],
   lock: Lockfile,
   mode: "report" | "force" | "refuse",
 ): Json {
-  const files = (preview?.drift ?? []).map(driftLine);
-  const plugins = pluginDrift(preview?.pluginDrift ?? [], lock);
+  const files = found.map(driftLine);
+  const plugins = pluginDrift(pluginsFound, lock);
   const drift: Json = {
-    edits: (preview?.drift ?? []).map((d) => ({
+    edits: found.map((d) => ({
       kind: d.kind,
       id: d.id,
       path: d.path,
@@ -221,6 +224,29 @@ function refuseDrift(
   throw Failure.usage(
     `${url} was changed since the last deploy, and this deploy would undo it:\n${listed}\nRun \`hpy happyview sync\` to bring the changes into the project, or deploy with --force to overwrite them`,
   );
+}
+
+/**
+ * The dashboard edits since the last deploy that the local bundle would undo, judged against
+ * the bundles the instance keeps. One it no longer keeps leaves every edit counted.
+ */
+async function localDrift(
+  admin: Admin,
+  deployed: DeployedProject | null,
+  b: Bundle,
+): Promise<Drifted[]> {
+  if (!deployed?.base || deployed.drift.length === 0) return [];
+  const unjudged = deployed.drift.map((d) => ({ ...d, state: "remote" }));
+  const [base, current] = await Promise.all([
+    admin.projectBundle(deployed.base.sha256),
+    admin.projectBundle(deployed.sha256),
+  ]);
+  if (base === null || current === null) return unjudged;
+  try {
+    return classify(deployed.drift, bundleFiles(base), bundleFiles(current), bundleFiles(b.bytes));
+  } catch {
+    return unjudged;
+  }
 }
 
 function projectJson(p: ProjectDeploy): Json {
@@ -300,10 +326,17 @@ async function deploy(
   }
 
   const force = args.force === true;
+  // Before any plugin step. With plugins pending the instance couldn't build the project to
+  // judge the drift, so it is judged here, from the bundles it keeps.
+  const [found, pluginsFound] =
+    preview !== null
+      ? [preview.drift, preview.pluginDrift]
+      : [await localDrift(admin, deployed, b), deployed?.pluginDrift ?? []];
   const drift = refuseDrift(
     ctx,
     url,
-    preview,
+    found,
+    pluginsFound,
     lock,
     dryRun ? "report" : force ? "force" : "refuse",
   );
