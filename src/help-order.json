@@ -34,6 +34,7 @@
     "--dry-run",
     "--no-input",
     "-C",
+    "--force",
     "--prune-plugins",
     "--yes",
     "--help"
@@ -82,6 +83,7 @@
     "--help"
   ],
   "hpy happyview scaffold": ["--collection", "--json", "--no-input", "-C", "--help"],
+  "hpy happyview sync": ["--json", "--url", "--dry-run", "--no-input", "-C", "--theirs", "--help"],
   "hpy happyview test": ["--json", "--locked", "--no-input", "--watch", "-C", "--help"],
   "hpy happyview types": ["--json", "--locked", "--no-input", "-C", "--help"],
   "hpy happyview whoami": ["--json", "--no-input", "-C", "--help"],

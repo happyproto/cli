@@ -79,6 +79,38 @@ export function problemText(p: ProjectProblem): string {
   return p.line !== null ? `${p.path}:${p.line}: ${p.message}` : `${p.path}: ${p.message}`;
 }
 
+/**
+ * One place the dashboard changed in the deployed project since the last deploy: a file, a key
+ * of `happyview.toml` (`key`), or for a network lexicon or labeler, the list it left.
+ */
+export interface DriftEdit {
+  kind: string;
+  id: string;
+  path: string;
+  key: string[];
+  at: string;
+  by: string;
+}
+
+/** A dashboard edit a deploy would undo: changed there only (`remote`), or in both. */
+export interface Drifted extends DriftEdit {
+  state: string;
+}
+
+/** An interpreter or library installed at another version than the last deploy recorded. */
+export interface PluginDrift {
+  id: string;
+  deployed: string | null;
+  installed: string | null;
+}
+
+/** A deploy as the instance recorded it. */
+export interface DeploySummary {
+  sha256: string;
+  deployed_at: string | null;
+  deployed_by: string | null;
+}
+
 /** The project an instance serves, as `GET /admin/project` answers. */
 export interface DeployedProject {
   sha256: string;
@@ -86,6 +118,13 @@ export interface DeployedProject {
   deployed_by: string | null;
   /** Why the stored project failed to build at the last boot; empty when it is served. */
   problems: ProjectProblem[];
+  /** `hpy` or `dashboard`; null from a HappyView that doesn't say. */
+  origin: string | null;
+  /** The last `hpy happyview deploy`; null from a HappyView that doesn't track dashboard edits. */
+  base: DeploySummary | null;
+  /** What the dashboard changed since `base`. */
+  drift: DriftEdit[];
+  pluginDrift: PluginDrift[];
 }
 
 /** What one kind of thing in the project gained, changed or lost. */
@@ -107,6 +146,9 @@ export interface ProjectDeploy {
   changes: Record<string, Changes>;
   backfills: string[];
   warnings: ProjectProblem[];
+  /** Dashboard edits since the last deploy that this bundle would undo. */
+  drift: Drifted[];
+  pluginDrift: PluginDrift[];
 }
 
 /** Nothing in the project differs from what the instance serves. */
@@ -183,10 +225,43 @@ const REFUSAL = struct("Refusal", {
   dependents: withDefault(array(strDe), () => []),
   problems: withDefault(array(PROBLEM), () => []),
 });
+const DRIFT_EDIT = {
+  kind: strDe,
+  id: strDe,
+  path: withDefault(strDe, ""),
+  key: withDefault(array(strDe), () => []),
+  at: withDefault(strDe, ""),
+  by: withDefault(strDe, ""),
+};
+const EDIT = struct("Edit", DRIFT_EDIT);
+const DRIFTED = struct("Drifted", { ...DRIFT_EDIT, state: withDefault(strDe, "remote") });
+const PLUGIN_DRIFT = struct("PluginDrift", {
+  id: strDe,
+  deployed: withDefault(optional(strDe), undefined),
+  installed: withDefault(optional(strDe), undefined),
+});
+const toPluginDrift = (p: ReturnType<typeof PLUGIN_DRIFT>): PluginDrift => ({
+  id: p.id,
+  deployed: p.deployed ?? null,
+  installed: p.installed ?? null,
+});
 const RAW_DEPLOYED = struct("RawDeployed", {
   sha256: strDe,
   deployed_at: withDefault(optional(strDe), undefined),
   deployed_by: withDefault(optional(strDe), undefined),
+  origin: withDefault(optional(strDe), undefined),
+  base: withDefault(
+    optional(
+      struct("DeploySummary", {
+        sha256: strDe,
+        deployed_at: withDefault(optional(strDe), undefined),
+        deployed_by: withDefault(optional(strDe), undefined),
+      }),
+    ),
+    undefined,
+  ),
+  drift: withDefault(array(EDIT), () => []),
+  plugin_drift: withDefault(array(PLUGIN_DRIFT), () => []),
   error: withDefault(
     optional(struct("RawBootError", { problems: withDefault(array(PROBLEM), () => []) })),
     undefined,
@@ -204,6 +279,8 @@ const PROJECT_DEPLOY = struct("ProjectDeploy", {
   changes: withDefault(map(CHANGES), () => new Map()),
   backfills: withDefault(array(strDe), () => []),
   warnings: withDefault(array(PROBLEM), () => []),
+  drift: withDefault(array(DRIFTED), () => []),
+  plugin_drift: withDefault(array(PLUGIN_DRIFT), () => []),
 });
 
 /** `serde_json::from_slice(..).unwrap_or_default()`: any shape that does not fit is no refusal at all. */
@@ -366,23 +443,50 @@ export class Admin {
       deployed_at: raw.deployed_at ?? null,
       deployed_by: raw.deployed_by ?? null,
       problems: (raw.error?.problems ?? []).map(toProblem),
+      origin: raw.origin ?? null,
+      base:
+        raw.base === undefined
+          ? null
+          : {
+              sha256: raw.base.sha256,
+              deployed_at: raw.base.deployed_at ?? null,
+              deployed_by: raw.base.deployed_by ?? null,
+            },
+      drift: raw.drift,
+      pluginDrift: raw.plugin_drift.map(toPluginDrift),
     };
+  }
+
+  /** A bundle the instance keeps, by its hash; null when it keeps none by that hash. */
+  async projectBundle(sha256: string): Promise<Uint8Array | null> {
+    const what = "reading a deployed bundle";
+    const { status, bytes } = await this.#request(
+      what,
+      "GET",
+      `/project/bundles/${segment(sha256)}`,
+      { kind: "none" },
+    );
+    if (status === 404) return null;
+    if (status < 200 || status >= 300) throw this.#refused(what, status, refusal(bytes));
+    return bytes;
   }
 
   /**
    * Sends a project bundle. `seen` is the sha256 of the project this deploy
-   * compared against, so one deployed meanwhile is not overwritten.
+   * compared against, so one deployed meanwhile is not overwritten. `force`
+   * deploys over dashboard edits the bundle would undo.
    */
   async deployProject(
     bundle: Uint8Array,
     dryRun: boolean,
     seen: string | null,
+    force = false,
   ): Promise<ProjectDeploy> {
     const what = dryRun ? "checking the project" : "deploying the project";
     const { status, bytes } = await this.#request(
       what,
       "PUT",
-      `/project?dry_run=${dryRun}`,
+      `/project?dry_run=${dryRun}${force ? "&force=true" : ""}`,
       { kind: "gzip", bytes: bundle },
       seen,
     );
@@ -398,6 +502,8 @@ export class Admin {
       changes: Object.fromEntries(d.changes),
       backfills: d.backfills,
       warnings: d.warnings.map(toProblem),
+      drift: d.drift,
+      pluginDrift: d.plugin_drift.map(toPluginDrift),
     };
   }
 
