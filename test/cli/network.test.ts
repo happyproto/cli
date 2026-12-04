@@ -134,7 +134,7 @@ class LocalNet {
     // The pinned archive's sha256, which marks the checkout installed.
     writeFileSync(
       join(this.checkout, ".hpy-installed"),
-      "73bd22ac78ba137a2b5e9b8ffb88944232f1d25f0df42cdd5ab70e8d12bb526c",
+      "a462ac4256797054b83a0c911123a054d76d4ce14fcca9da0bd4011c8e29fe37",
     );
     const ca = createHash("sha256").update("fake-ca\n").digest("hex");
     writeFileSync(join(net, "access.toml"), `ca_sha256 = "${ca}"\n`);
@@ -644,7 +644,7 @@ it.skipIf(windows)(
     expect(calls).toContain(install);
     expect(calls).toContain("deno install saw DENO_NO_PACKAGE_JSON=1");
     expect(calls.indexOf(install)).toBeLessThan(calls.indexOf("deno task sandbox"));
-    expect(read(marker)).toBe("73bd22ac78ba137a2b5e9b8ffb88944232f1d25f0df42cdd5ab70e8d12bb526c");
+    expect(read(marker)).toBe("a462ac4256797054b83a0c911123a054d76d4ce14fcca9da0bd4011c8e29fe37");
   },
   T,
 );
