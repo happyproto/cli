@@ -37,7 +37,7 @@ export interface Pinned {
 
 export const PINNED: Pinned = Object.freeze({
   url: "https://tangled.org/kandake.africa/atmosphereinabox/archive/v0.7.1",
-  sha256: "73bd22ac78ba137a2b5e9b8ffb88944232f1d25f0df42cdd5ab70e8d12bb526c",
+  sha256: "a462ac4256797054b83a0c911123a054d76d4ce14fcca9da0bd4011c8e29fe37",
   top: "atmosphereinabox-v0.7.1",
 });
 
@@ -193,7 +193,7 @@ export async function fetchCheckout(
     const got = createHash("sha256").update(bytes).digest("hex");
     if (got !== pinned.sha256) {
       throw Failure.runtime(
-        `the Atmosphere in a Box archive has sha256 ${got}, which does not match the pinned ${pinned.sha256}; nothing was installed`,
+        `the Atmosphere in a Box archive has sha256 ${got}, which does not match the pinned ${pinned.sha256}; nothing was installed. Run \`hpy update\` to get the latest pin, and if that does not help, report it at https://github.com/happyproto/cli/issues`,
       );
     }
     try {
