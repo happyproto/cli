@@ -702,7 +702,7 @@ semantic-release then sets the version in `package.json` and
 dispatches `release.yml`.
 
 [dist](https://opensource.axo.dev/cargo-dist/) then compiles hpy with Bun for
-every platform on [Depot](https://depot.dev) runners, creates the GitHub Release and updates the
+every platform on GitHub-hosted runners (free, since this repository is public), creates the GitHub Release and updates the
 Homebrew formula. After that, `publish-linux-packages.yml` builds the
 `.deb`/`.rpm` packages, attaches them to the release, and publishes them to the
 apt/yum repository on the `gh-pages` branch, and `publish-npm.yml` publishes
@@ -738,7 +738,6 @@ Repository setup:
   reusable one it calls) registered. If a publish fails with `E404`, the
   trusted publisher didn't match: check it, then re-run the failed job; a
   re-run skips a version npm already has.
-- **Depot:** the `happyproto` organization must be connected to Depot.
 - **Package signing key:** this is done. The key "HappyProto Packages
   <packages@happyproto.at>" has fingerprint
   `63B93CEDA23E09CFC42AE8A18B83C3B38ACAB74C`, and its public half is
