@@ -1,0 +1,20 @@
+[
+  {
+    "case": "-- hv help deploy",
+    "reason": "deploy gained --force, which the frozen Rust reference doesn't have",
+    "pr": "happyproto/cli#42",
+    "ts_sha256": "750b3878392870cd414c9aeefe4d9eaef9c988f25071e0f94ae870b5b13bed16"
+  },
+  {
+    "case": "-- hv",
+    "reason": "hv's subcommand list gained sync, which the frozen Rust reference doesn't have",
+    "pr": "happyproto/cli#42",
+    "ts_sha256": "f019a955d352179842f03cdce8336c67e2830e8be35037da081ae096543406a7"
+  },
+  {
+    "case": "-- hv --no-input",
+    "reason": "hv's subcommand list gained sync, which the frozen Rust reference doesn't have",
+    "pr": "happyproto/cli#42",
+    "ts_sha256": "edcad4994ea81f5ea53ac5b07a8912ef65e2e64f4e3937339d2adb990a66a462"
+  }
+]

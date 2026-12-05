@@ -1,0 +1,35 @@
+Bring changes made on the instance since the last deploy into the project.
+
+The instance keeps the bundle the last `hpy hv deploy` sent beside the one its dashboard edits made,
+and each file is merged from those two and the project on disk. A file changed only on the instance
+takes the instance's version; one changed on both sides is left as it is and listed, unless --theirs
+takes the instance's side. happyview.toml is merged key by key and keeps its comments. A plugin
+moved to another version on the instance is pinned to that version in happyview.toml and
+happyview.lock. Script variables added on the instance get a line in .env.example, without their
+values.
+
+Usage: hpy happyview sync [OPTIONS]
+
+Options:
+      --json
+          Print the result as JSON on stdout
+
+      --url <URL>
+          The instance, e.g. https://api.example.com (default: HPY_HV_URL, else the only one you are
+          signed in to)
+
+      --dry-run
+          Print the changes as a unified diff, and write nothing
+
+      --no-input
+          Never prompt; fail when a value is missing. Irreversible actions still need --yes. Implied
+          without a terminal
+
+  -C <DIR>
+          Run as if started in DIR
+
+      --theirs
+          Where a file was changed both here and on the instance, take the instance's version
+
+  -h, --help
+          Print help (see a summary with '-h')
