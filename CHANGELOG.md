@@ -1,3 +1,11 @@
+# [1.0.0-beta.6](https://github.com/happyproto/cli/compare/v1.0.0-beta.5...v1.0.0-beta.6) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** bump url to 2.5.9 and triage RUSTSEC-2026-0620 ([45d6e65](https://github.com/happyproto/cli/commit/45d6e65b4a781fee1b5a471359606f4a3e17fc73))
+* **network:** update the Atmosphere in a Box v0.7.1 archive pin ([036f626](https://github.com/happyproto/cli/commit/036f6261f6796f65e22462bb0cb3d5098881e37c))
+
 # [1.0.0-beta.5](https://github.com/happyproto/cli/compare/v1.0.0-beta.4...v1.0.0-beta.5) (2026-11-05)
 
 
