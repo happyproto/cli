@@ -21,7 +21,7 @@ pub struct Pinned<'a> {
 
 pub const PINNED: Pinned<'static> = Pinned {
     url: "https://tangled.org/kandake.africa/atmosphereinabox/archive/v0.7.1",
-    sha256: "73bd22ac78ba137a2b5e9b8ffb88944232f1d25f0df42cdd5ab70e8d12bb526c",
+    sha256: "a462ac4256797054b83a0c911123a054d76d4ce14fcca9da0bd4011c8e29fe37",
     top: "atmosphereinabox-v0.7.1",
 };
 
@@ -173,7 +173,7 @@ pub async fn fetch_checkout(
         let got = data_encoding::HEXLOWER.encode(&Sha256::digest(&bytes));
         if got != pinned.sha256 {
             return Err(Failure::runtime(format!(
-                "the Atmosphere in a Box archive has sha256 {got}, which does not match the pinned {}; nothing was installed",
+                "the Atmosphere in a Box archive has sha256 {got}, which does not match the pinned {}; nothing was installed. Run `hpy update` to get the latest pin, and if that does not help, report it at https://github.com/happyproto/cli/issues",
                 pinned.sha256
             )));
         }

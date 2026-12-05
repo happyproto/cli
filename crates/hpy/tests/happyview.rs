@@ -2210,7 +2210,7 @@ impl LocalNet {
         // The pinned archive's sha256, which marks the checkout installed.
         std::fs::write(
             checkout.join(".hpy-installed"),
-            "73bd22ac78ba137a2b5e9b8ffb88944232f1d25f0df42cdd5ab70e8d12bb526c",
+            "a462ac4256797054b83a0c911123a054d76d4ce14fcca9da0bd4011c8e29fe37",
         )
         .unwrap();
         let ca = data_encoding::HEXLOWER.encode(&Sha256::digest(b"fake-ca\n"));
@@ -2761,7 +2761,7 @@ fn a_checkout_installed_from_another_archive_is_installed_again_frozen() {
     );
     assert_eq!(
         read(&marker),
-        "73bd22ac78ba137a2b5e9b8ffb88944232f1d25f0df42cdd5ab70e8d12bb526c"
+        "a462ac4256797054b83a0c911123a054d76d4ce14fcca9da0bd4011c8e29fe37"
     );
 }
 
