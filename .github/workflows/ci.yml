@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [depot-ubuntu-24.04, depot-macos-15, depot-windows-2022]
+        os: [ubuntu-24.04, macos-15, windows-2022]
         node: ["22.20.0", lts/*]
     name: test (${{ matrix.os }}, node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
@@ -56,7 +56,7 @@ jobs:
   # reference is built from origin/alpha (D11); once alpha no longer has the
   # crates, from the last alpha commit before they were removed.
   parity:
-    runs-on: depot-ubuntu-24.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
@@ -101,7 +101,7 @@ jobs:
           node test/parity/run.mjs --strict-stderr --offline --ts "$(ls "$PWD"/dist/bun/hpy-*)"
 
   packaging:
-    runs-on: depot-ubuntu-24.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - run: shellcheck packaging/*.sh scripts/*.sh
@@ -148,7 +148,7 @@ jobs:
   # Fails on any advisory in the npm dependencies, which the bundle and the
   # binaries ship.
   audit:
-    runs-on: depot-ubuntu-24.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -162,7 +162,7 @@ jobs:
   release:
     needs: [test, packaging]
     if: github.event_name == 'push'
-    runs-on: depot-ubuntu-24.04
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: write
