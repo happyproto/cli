@@ -1,3 +1,11 @@
+# [1.0.0-beta.6](https://github.com/happyproto/cli/compare/v1.0.0-beta.5...v1.0.0-beta.6) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** bump url to 2.5.9 and triage RUSTSEC-2026-0620 ([45d6e65](https://github.com/happyproto/cli/commit/45d6e65b4a781fee1b5a471359606f4a3e17fc73))
+* **network:** update the Atmosphere in a Box v0.7.1 archive pin ([036f626](https://github.com/happyproto/cli/commit/036f6261f6796f65e22462bb0cb3d5098881e37c))
+
 # [1.0.0-alpha.36](https://github.com/happyproto/cli/compare/v1.0.0-alpha.35...v1.0.0-alpha.36) (2026-12-05)
 
 
@@ -114,6 +122,24 @@
 
 * **pull:** map v2 plugins to the official beta channel ([ff0e373](https://github.com/happyproto/cli/commit/ff0e373ce9167e68409dd029c7179c4580ff48e9))
 
+# [1.0.0-beta.5](https://github.com/happyproto/cli/compare/v1.0.0-beta.4...v1.0.0-beta.5) (2026-11-05)
+
+
+### Bug Fixes
+
+* **installer:** never offer the copy just installed for removal, and ignore test-only variables in the published scripts ([f879c43](https://github.com/happyproto/cli/commit/f879c4394604ebc130cdff47addb115b4ef09ffa))
+* **pull:** name the last deploy instead of calling a regenerated project different ([de39940](https://github.com/happyproto/cli/commit/de399403ebca0ca6cd494db1cb74a6a159821f7c))
+* **pull:** write only plain project paths ([4ec6786](https://github.com/happyproto/cli/commit/4ec6786499c245282e6355ead00f895f67370ff8))
+
+
+### Features
+
+* add hpy happyview pull, to build a project from an instance ([5d91266](https://github.com/happyproto/cli/commit/5d9126612f15149f2b61b1ca9ba5983a9b36d3c8))
+* add hpy hv env push, sending .env keys to the instance's script variables ([1239348](https://github.com/happyproto/cli/commit/1239348d536da5711a6cf271f5e5b6548b20c04c))
+* **installer:** install hpy into /usr/local/bin, with sudo for the copy alone ([4ea0c07](https://github.com/happyproto/cli/commit/4ea0c079db969dc7af6bffd309c1c0a5794c45d6))
+* **pull:** write interpreter modules from GET /admin/scripts/modules ([0800d76](https://github.com/happyproto/cli/commit/0800d76e171d92e89eeb804ae11ec28a461a64ee))
+* **update:** replace a root-owned copy of hpy with sudo, for the copy alone ([e18bf0b](https://github.com/happyproto/cli/commit/e18bf0b34620a1660d2cbfba0cb734b42cdaeab3))
+
 # [1.0.0-alpha.31](https://github.com/happyproto/cli/compare/v1.0.0-alpha.30...v1.0.0-alpha.31) (2026-11-05)
 
 
@@ -147,6 +173,30 @@
 ### Features
 
 * add hpy hv env push, sending .env keys to the instance's script variables ([1239348](https://github.com/happyproto/cli/commit/1239348d536da5711a6cf271f5e5b6548b20c04c))
+
+# [1.0.0-beta.4](https://github.com/happyproto/cli/compare/v1.0.0-beta.3...v1.0.0-beta.4) (2026-11-03)
+
+
+### Bug Fixes
+
+* let Windows PowerShell 5.1 filter the releases one at a time ([cf0ebfe](https://github.com/happyproto/cli/commit/cf0ebfefe1a5102fe08a01391bec6a61b1db0d6c))
+* publish a PowerShell installer per release channel ([ea7441b](https://github.com/happyproto/cli/commit/ea7441b87995383f6e683d4bf68fc7222fbe60e0))
+* refuse to run HappyView locally on Windows, which it no longer ships for ([287b0db](https://github.com/happyproto/cli/commit/287b0db8e6672571ad997e936f96c0b06ab144f1))
+* rename a copied plugin into place, so a running dev never sees half of one ([f45a07e](https://github.com/happyproto/cli/commit/f45a07e01921814fcb82a98c60c0d3fcf7dc0afe))
+* rewrite a lock that records no plugin capabilities ([a092e0e](https://github.com/happyproto/cli/commit/a092e0e4426c37754ac889f443481af2c56d4765))
+* **scaffold:** import Params whenever the lexicon has a parameters block, as HappyView exports it ([3f44ad3](https://github.com/happyproto/cli/commit/3f44ad309c4dd2aaa9669b2c34d1b1cee5594be0))
+* **scaffold:** show project paths with / on every platform ([59e4d72](https://github.com/happyproto/cli/commit/59e4d724c6766a3160798b3a430084a7805d61b2))
+* show the superadmin's handle beside its DID in hv create ([53a959e](https://github.com/happyproto/cli/commit/53a959e254ea73383cb2eb28b9656059a9b8dd45))
+* stop sending the client key on registry reads ([df50313](https://github.com/happyproto/cli/commit/df50313b96630849170747261b7ec48e1e7437d7))
+* treat a lexicon refusal as the publisher's to fix ([9d75fa1](https://github.com/happyproto/cli/commit/9d75fa137cb670e43de16a77b5b5c0f6804a18a8))
+
+
+### Features
+
+* accept each plugin's locked capabilities when deploying ([c80f5c2](https://github.com/happyproto/cli/commit/c80f5c2e5661c8775c3c83c93dc924db55b9e16f))
+* add hpy happyview scaffold, and have check point at it ([f3fce2b](https://github.com/happyproto/cli/commit/f3fce2b69771b5ec95d9eb01a31b4a45aa2f44eb))
+* place added plugins where dev already has, so it can load them live ([c562503](https://github.com/happyproto/cli/commit/c56250322d5cc2df5e99cf4904ee3d8d09d5de8d))
+* say an instance's limit in its host's words ([b377aa6](https://github.com/happyproto/cli/commit/b377aa67488ac0f79d7c93a839ce44ab85eae2ad))
 
 # [1.0.0-alpha.28](https://github.com/happyproto/cli/compare/v1.0.0-alpha.27...v1.0.0-alpha.28) (2026-11-02)
 
