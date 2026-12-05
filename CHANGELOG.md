@@ -1,3 +1,10 @@
+# [1.0.0-alpha.36](https://github.com/happyproto/cli/compare/v1.0.0-alpha.35...v1.0.0-alpha.36) (2026-12-05)
+
+
+### Bug Fixes
+
+* **network:** update the Atmosphere in a Box v0.7.1 archive pin ([470b666](https://github.com/happyproto/cli/commit/470b6662718a3f8a2c79ce60980433a1dd0fba89))
+
 # [1.0.0-alpha.35](https://github.com/happyproto/cli/compare/v1.0.0-alpha.34...v1.0.0-alpha.35) (2026-11-30)
 
 
