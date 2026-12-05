@@ -21,7 +21,7 @@ on:
 
 jobs:
   npm:
-    runs-on: depot-ubuntu-24.04
+    runs-on: ubuntu-24.04
     # Permissions come from release.yml's call (dist grants publish jobs
     # id-token: write, which npm provenance needs).
     env:

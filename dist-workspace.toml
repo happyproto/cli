@@ -55,18 +55,18 @@ github-build-setup = "../build-setup.yml"
 "*" = "2.31"
 
 [dist.github-custom-runners]
-global = "depot-ubuntu-24.04"
+global = "ubuntu-24.04"
 # Each Linux build runs on its own architecture, so the smoke test can run
 # it: the gnu build directly, the musl one in an Alpine container.
-x86_64-unknown-linux-gnu = "depot-ubuntu-24.04"
-aarch64-unknown-linux-gnu = "depot-ubuntu-24.04-arm"
-x86_64-unknown-linux-musl = "depot-ubuntu-24.04"
-aarch64-unknown-linux-musl = "depot-ubuntu-24.04-arm"
-aarch64-apple-darwin = "depot-macos-15"
-# Depot's macOS runners are Apple silicon; Bun cross-compiles the Intel build,
+x86_64-unknown-linux-gnu = "ubuntu-24.04"
+aarch64-unknown-linux-gnu = "ubuntu-24.04-arm"
+x86_64-unknown-linux-musl = "ubuntu-24.04"
+aarch64-unknown-linux-musl = "ubuntu-24.04-arm"
+aarch64-apple-darwin = "macos-15"
+# GitHub's macos-15 runners are Apple silicon; Bun cross-compiles the Intel build,
 # which is then re-signed and smoke-tested under Rosetta.
-x86_64-apple-darwin = { runner = "depot-macos-15", host = "aarch64-apple-darwin" }
-x86_64-pc-windows-msvc = "depot-windows-2022"
+x86_64-apple-darwin = { runner = "macos-15", host = "aarch64-apple-darwin" }
+x86_64-pc-windows-msvc = "windows-2022"
 
 [dist.github-action-commits]
 "actions/checkout" = "v7"
