@@ -1,3 +1,10 @@
+# [1.0.0-beta.8](https://github.com/happyproto/cli/compare/v1.0.0-beta.7...v1.0.0-beta.8) (2026-12-05)
+
+
+### Bug Fixes
+
+* **release:** publish npm and apt/dnf packages from GitHub-hosted runners ([e44290c](https://github.com/happyproto/cli/commit/e44290c6df6efab1a9da7b3ed33d63527af2022d)), closes [#46](https://github.com/happyproto/cli/issues/46)
+
 # [1.0.0-beta.7](https://github.com/happyproto/cli/compare/v1.0.0-beta.6...v1.0.0-beta.7) (2026-12-05)
 
 
