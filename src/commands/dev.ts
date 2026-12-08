@@ -4,6 +4,7 @@ import type { Args } from "../cli.ts";
 import type { Ctx } from "../core/ctx.ts";
 import { Failure } from "../core/failure.ts";
 import { readModules, Snapshot } from "../project/modules.ts";
+import * as vivarium from "../project/network/vivarium.ts";
 import { PrepareOptions, prepare } from "../project/prepare.ts";
 import { finish, firstBuild, runRebuildingModules } from "../project/run.ts";
 import { pointEditorsAtTypes } from "./check.ts";
@@ -29,8 +30,9 @@ export async function run(ctx: Ctx, raw: Args): Promise<void> {
       throw Failure.usage("--network local runs on macOS and Linux only for now");
     return runLocal(ctx, args);
   }
+  if (args.network === "vivarium") return runVivarium(ctx, args);
   // clap's `requires` cannot name a value of `--network`.
-  if (args.reset) throw Failure.usage("--reset applies only to --network local");
+  if (args.reset) throw Failure.usage("--reset applies only to --network local or vivarium");
   if (args.subnet !== undefined) throw Failure.usage("--subnet applies only to --network local");
   const p = await prepare(ctx, PrepareOptions.native(args.locked));
   // HappyView's dev server writes the types themselves, after every build.
@@ -40,4 +42,44 @@ export async function run(ctx: Ctx, raw: Args): Promise<void> {
   const from = Snapshot.take(p.root, specs);
   await firstBuild(p.root, from.modules());
   finish(await runRebuildingModules(p.binary, ["dev", "."], p.root, from));
+}
+
+/**
+ * `dev --network vivarium` (spike): vivarium as a child process, HappyView natively pointed at
+ * it, both stopped when HappyView exits or on Ctrl-C.
+ */
+async function runVivarium(ctx: Ctx, args: DevArgs): Promise<void> {
+  if (args.subnet !== undefined) throw Failure.usage("--subnet applies only to --network local");
+  const p = await prepare(ctx, PrepareOptions.native(args.locked));
+  if (args.reset) {
+    if (
+      !(await ctx.prompter.confirm(
+        "Discard the vivarium network's accounts, records and HappyView database?",
+        args.yes,
+      ))
+    )
+      throw Failure.runtime("cancelled");
+    vivarium.reset(p.root);
+  }
+  pointEditorsAtTypes(ctx, p.root);
+  const specs = readModules(p.root);
+  const from = Snapshot.take(p.root, specs);
+  await firstBuild(p.root, from.modules());
+  const net = await vivarium.start(p.root, (m) => ctx.out.status(m));
+  let code: number;
+  try {
+    const superadmin = await vivarium.seedSuperadmin(net);
+    ctx.out.status(vivarium.banner(net, superadmin));
+    code = await runRebuildingModules(
+      p.binary,
+      ["dev", "."],
+      p.root,
+      from,
+      vivarium.happyviewEnv(net, p.root, superadmin),
+      true,
+    );
+  } finally {
+    vivarium.stop(net);
+  }
+  finish(code);
 }

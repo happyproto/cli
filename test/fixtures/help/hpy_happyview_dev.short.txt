@@ -7,7 +7,7 @@ Options:
       --locked             Fail rather than update happyview.lock when it no longer matches
                            happyview.toml
       --network <NETWORK>  Which atproto network to run against [default: real] [possible values:
-                           real, local]
+                           real, local, vivarium]
       --no-input           Never prompt; fail when a value is missing. Irreversible actions still
                            need --yes. Implied without a terminal
   -C <DIR>                 Run as if started in DIR

@@ -266,7 +266,7 @@ export function buildCli(_version: string, sink: (i: Invocation) => void): Comma
   )
     .addOption(
       new Option("--network <NETWORK>", "Which atproto network to run against.")
-        .choices(["real", "local"])
+        .choices(["real", "local", "vivarium"])
         .default("real"),
     )
     .option(
