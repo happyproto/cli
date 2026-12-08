@@ -344,11 +344,17 @@ export async function runRebuildingModules(
   args: readonly string[],
   root: string,
   from: Snapshot,
+  envs: readonly (readonly [string, string])[] = [],
+  /** Keeps `hpy` alive as the binary's parent, for a caller with something to stop afterwards. */
+  supervised = false,
 ): Promise<number> {
   const watcher = ModuleWatcher.spawn(root, from);
-  if (watcher === undefined) return runForeground(binary, args, root, [], REMOVED_ENV);
+  if (watcher === undefined)
+    return supervised
+      ? runSupervised(binary, args, root, envs, REMOVED_ENV)
+      : runForeground(binary, args, root, envs, REMOVED_ENV);
   try {
-    return await runSupervised(binary, args, root, [], REMOVED_ENV);
+    return await runSupervised(binary, args, root, envs, REMOVED_ENV);
   } finally {
     await watcher.stop();
   }

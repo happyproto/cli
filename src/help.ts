@@ -28,6 +28,7 @@ const POSSIBLE_VALUE_HELP: Record<string, [string, string][]> = {
       "local",
       "A private network on this computer (Atmosphere in a Box; needs Docker and Deno 2.8)",
     ],
+    ["vivarium", "Experimental: a private network in one local process (needs vivarium)"],
   ],
 };
 
