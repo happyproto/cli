@@ -1,7 +1,11 @@
 // commands/happyview/deploy.rs and project/deploy.rs tests.
 import { expect, it } from "vitest";
 import type { InstalledPlugin } from "../../src/atproto/admin.ts";
-import { capabilitiesRecorded, capabilityLines } from "../../src/commands/deploy.ts";
+import {
+  capabilitiesRecorded,
+  capabilityLines,
+  derelictHookWarning,
+} from "../../src/commands/deploy.ts";
 import type { Failure } from "../../src/core/failure.ts";
 import { projectUri, versionUri } from "../../src/plugin/validate.ts";
 import {
@@ -236,4 +240,29 @@ it("plugin_drift_skips_a_plugin_the_lock_already_moved_to", async () => {
     "  • plugin js: deployed 2.0.0, now 2.1.0 on the instance",
     "  • plugin wasm: deployed not installed, now 0.1.0 on the instance",
   ]);
+});
+
+it("derelict_hook_scripts_are_warned_about_by_file_and_reason", () => {
+  expect(derelictHookWarning("https://hv.test", [])).toBeNull();
+  expect(
+    derelictHookWarning("https://hv.test", [
+      {
+        trigger_id: "hook:gone/filter",
+        plugin_id: "gone",
+        hook: "filter",
+        reason: "plugin_not_installed",
+      },
+      {
+        trigger_id: "hook:groups/renamed",
+        plugin_id: "groups",
+        hook: "renamed",
+        reason: "hook_not_declared",
+        path: "src/hooks/groups/renamed.lua",
+      },
+    ]),
+  ).toBe(
+    "warning: 2 hook scripts on https://hv.test never run:\n" +
+      "  • hook:gone/filter (gone isn't installed)\n" +
+      "  • src/hooks/groups/renamed.lua (groups doesn't declare renamed)",
+  );
 });

@@ -534,3 +534,27 @@ it("a_kept_bundle_is_read_and_a_missing_one_is_none", async () => {
   expect(Buffer.from((await admin.projectBundle("abc")) ?? []).toString()).toBe("gz");
   expect(await admin.projectBundle("gone")).toBeNull();
 });
+
+it("derelict_hook_scripts_are_listed", async () => {
+  const s = await start();
+  s.given("GET", "/admin/scripts/derelict-hooks", {
+    json: [
+      {
+        trigger_id: "hook:groups/renamed",
+        plugin_id: "groups",
+        hook: "renamed",
+        reason: "hook_not_declared",
+        path: "src/hooks/groups/renamed.lua",
+      },
+    ],
+  });
+  const hooks = await Admin.withKey(s.url, KEY).derelictHooks();
+  expect(hooks?.length).toBe(1);
+  expect(hooks?.[0]?.path).toBe("src/hooks/groups/renamed.lua");
+});
+
+it("an_instance_without_plugin_hooks_lists_none", async () => {
+  const s = await start();
+  s.given("GET", "/admin/scripts/derelict-hooks", { status: 404, json: { error: "NotFound" } });
+  expect(await Admin.withKey(s.url, KEY).derelictHooks()).toBeNull();
+});
