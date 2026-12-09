@@ -67,6 +67,26 @@ const SCRIPT_VARIABLE = struct("ScriptVariable", {
   updated_at: withDefault(optional(strDe), undefined),
 });
 
+const DERELICT_HOOK = struct("DerelictHook", {
+  trigger_id: strDe,
+  plugin_id: strDe,
+  hook: strDe,
+  reason: strDe,
+  path: withDefault(optional(strDe), undefined),
+});
+
+/**
+ * A hook script nothing installed calls: its plugin isn't installed
+ * (`plugin_not_installed`), or no longer declares the hook (`hook_not_declared`).
+ */
+export interface DerelictHook {
+  trigger_id: string;
+  plugin_id: string;
+  hook: string;
+  reason: string;
+  path?: string;
+}
+
 /** Something wrong with a project file, as the instance's loader says it. */
 export interface ProjectProblem {
   path: string;
@@ -642,6 +662,23 @@ export class Admin {
     if (status === 404) return { kind: "notServed" };
     if (status === 403 && refusal(bytes).error !== "LimitReached") return { kind: "notPermitted" };
     return { kind: "read", value: this.#answer(what, status, bytes) };
+  }
+
+  /**
+   * Hook scripts nothing installed calls. Null from an instance that predates plugin
+   * hooks, which has no such scripts.
+   */
+  async derelictHooks(): Promise<DerelictHook[] | null> {
+    const what = "listing derelict hook scripts";
+    const { status, bytes } = await this.#request(what, "GET", "/scripts/derelict-hooks", {
+      kind: "none",
+    });
+    if (status === 404) return null;
+    return this.#decode(
+      this.#answerNode(what, status, bytes),
+      array(DERELICT_HOOK),
+      "listed its derelict hook scripts unreadably",
+    ) as DerelictHook[];
   }
 
   /** Every installed plugin. */
