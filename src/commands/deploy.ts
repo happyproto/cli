@@ -3,6 +3,7 @@
 import {
   type Admin,
   type DeployedProject,
+  type DerelictHook,
   type Drifted,
   deployEmpty,
   type PluginDrift,
@@ -274,6 +275,40 @@ async function projectBundle(ctx: Ctx): Promise<Bundle> {
 
 const asFailure = (e: unknown) => Failure.from(e);
 
+/** The warning for scripts on plugin hooks nothing installed reaches, or none. */
+export function derelictHookWarning(url: string, hooks: DerelictHook[]): string | null {
+  if (hooks.length === 0) return null;
+  const listed = hooks
+    .map((h) => {
+      const where = h.path ?? h.trigger_id;
+      const why =
+        h.reason === "plugin_not_installed"
+          ? `${h.plugin_id} isn't installed`
+          : `${h.plugin_id} doesn't declare ${h.hook}`;
+      return `  • ${where} (${why})`;
+    })
+    .join("\n");
+  const count =
+    hooks.length === 1 ? "1 script on a plugin hook" : `${hooks.length} scripts on plugin hooks`;
+  return `warning: ${count} on ${url} never run:\n${listed}`;
+}
+
+/** After a deploy, says which scripts on plugin hooks no installed plugin reaches. Advice only. */
+async function warnDerelictHooks(
+  ctx: Ctx,
+  admin: { derelictHooks(): Promise<DerelictHook[] | null> },
+  url: string,
+): Promise<void> {
+  let hooks: DerelictHook[] | null;
+  try {
+    hooks = await admin.derelictHooks();
+  } catch {
+    return;
+  }
+  const warning = derelictHookWarning(url, hooks ?? []);
+  if (warning) ctx.out.status(warning);
+}
+
 export async function run(ctx: Ctx, args: Args): Promise<void> {
   const dryRun = args.dryRun === true;
   const lock = committedLock(ctx);
@@ -409,6 +444,7 @@ async function deploy(
     ctx.out.status(`  ✓ project ${short}`);
     project = done;
   }
+  await warnDerelictHooks(ctx, admin, url);
   ctx.out.done(`Deployed to ${url}`, {
     instance: url,
     dryRun: false,
