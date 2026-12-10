@@ -275,7 +275,7 @@ async function projectBundle(ctx: Ctx): Promise<Bundle> {
 
 const asFailure = (e: unknown) => Failure.from(e);
 
-/** The warning for hook scripts nothing installed calls, or none. */
+/** The warning for scripts on plugin hooks nothing installed reaches, or none. */
 export function derelictHookWarning(url: string, hooks: DerelictHook[]): string | null {
   if (hooks.length === 0) return null;
   const listed = hooks
@@ -288,11 +288,12 @@ export function derelictHookWarning(url: string, hooks: DerelictHook[]): string 
       return `  • ${where} (${why})`;
     })
     .join("\n");
-  const count = hooks.length === 1 ? "1 hook script" : `${hooks.length} hook scripts`;
+  const count =
+    hooks.length === 1 ? "1 script on a plugin hook" : `${hooks.length} scripts on plugin hooks`;
   return `warning: ${count} on ${url} never run:\n${listed}`;
 }
 
-/** After a deploy, says which hook scripts no installed plugin calls. Advice only. */
+/** After a deploy, says which scripts on plugin hooks no installed plugin reaches. Advice only. */
 async function warnDerelictHooks(
   ctx: Ctx,
   admin: { derelictHooks(): Promise<DerelictHook[] | null> },

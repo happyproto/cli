@@ -76,8 +76,8 @@ const DERELICT_HOOK = struct("DerelictHook", {
 });
 
 /**
- * A hook script nothing installed calls: its plugin isn't installed
- * (`plugin_not_installed`), or no longer declares the hook (`hook_not_declared`).
+ * A script on a plugin hook nothing installed reaches: its plugin isn't installed
+ * (`plugin_not_installed`), or no longer declares the plugin hook (`hook_not_declared`).
  */
 export interface DerelictHook {
   trigger_id: string;
@@ -665,11 +665,11 @@ export class Admin {
   }
 
   /**
-   * Hook scripts nothing installed calls. Null from an instance that predates plugin
-   * hooks, which has no such scripts.
+   * Scripts on plugin hooks nothing installed reaches. Null from an instance that
+   * predates plugin hooks, which has no such scripts.
    */
   async derelictHooks(): Promise<DerelictHook[] | null> {
-    const what = "listing derelict hook scripts";
+    const what = "listing scripts on derelict plugin hooks";
     const { status, bytes } = await this.#request(what, "GET", "/scripts/derelict-hooks", {
       kind: "none",
     });
@@ -677,7 +677,7 @@ export class Admin {
     return this.#decode(
       this.#answerNode(what, status, bytes),
       array(DERELICT_HOOK),
-      "listed its derelict hook scripts unreadably",
+      "listed its scripts on derelict plugin hooks unreadably",
     ) as DerelictHook[];
   }
 

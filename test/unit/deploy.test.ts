@@ -261,7 +261,7 @@ it("derelict_hook_scripts_are_warned_about_by_file_and_reason", () => {
       },
     ]),
   ).toBe(
-    "warning: 2 hook scripts on https://hv.test never run:\n" +
+    "warning: 2 scripts on plugin hooks on https://hv.test never run:\n" +
       "  • hook:gone/filter (gone isn't installed)\n" +
       "  • src/hooks/groups/renamed.lua (groups doesn't declare renamed)",
   );
