@@ -1,3 +1,15 @@
+# [1.0.0-alpha.37](https://github.com/happyproto/cli/compare/v1.0.0-alpha.36...v1.0.0-alpha.37) (2026-12-10)
+
+
+### Bug Fixes
+
+* **deploy:** call them scripts on plugin hooks ([318fdc3](https://github.com/happyproto/cli/commit/318fdc355d517ed47d2f37e81e7f28924dc44c90))
+
+
+### Features
+
+* **deploy:** warn about hook scripts no installed plugin calls ([a62886c](https://github.com/happyproto/cli/commit/a62886c5deb5d964e249cbd26282695bbadbc306))
+
 # [1.0.0-alpha.36](https://github.com/happyproto/cli/compare/v1.0.0-alpha.35...v1.0.0-alpha.36) (2026-12-05)
 
 
