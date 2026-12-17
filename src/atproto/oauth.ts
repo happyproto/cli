@@ -205,8 +205,9 @@ p{margin:0;color:var(--muted);text-wrap:balance}
 
 /** The page the browser lands on after sign-in: self-contained, so it loads nothing. */
 export function callbackPage(outcome: CallbackOutcome): string {
-  const title = outcome.kind === "signed-in" ? "You're signed in to hpy." : outcome.message;
-  return `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>hpy</title><style>${STYLE}</style><body><main class=${outcome.kind}>${MARK}<h1>${title}</h1><p>You can close this tab and return to your terminal.</p><code class=prompt aria-hidden=true>hpy</code></main></body></html>`;
+  const heading =
+    outcome.kind === "signed-in" ? "You're signed in to hpy." : escapeHtml(outcome.message);
+  return `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>hpy</title><style>${STYLE}</style><body><main class=${outcome.kind}>${MARK}<h1>${heading}</h1><p>You can close this tab and return to your terminal.</p><code class=prompt aria-hidden=true>hpy</code></main></body></html>`;
 }
 
 /**
@@ -240,7 +241,7 @@ export async function listen(): Promise<{
     if (error !== null) {
       const why = params.get("error_description") ?? error;
       result = { err: AtprotoError.other(`sign-in was not completed: ${why}`) };
-      outcome = { kind: "failed", message: `Sign-in was not completed: ${escapeHtml(why)}.` };
+      outcome = { kind: "failed", message: `Sign-in was not completed: ${why}.` };
     } else if (code !== null && state !== null) {
       result = { ok: { code, state, iss: params.get("iss") ?? null } };
       outcome = { kind: "signed-in" };
@@ -251,7 +252,10 @@ export async function listen(): Promise<{
     const html = callbackPage(outcome);
     res.writeHead(200, {
       "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+      "Content-Security-Policy":
+        "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer",
       "Content-Length": String(Buffer.byteLength(html)),
       Connection: "close",
     });
