@@ -179,8 +179,36 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
-const PAGE =
-  '<!doctype html><meta charset=utf-8><title>hpy</title><body style="font:16px system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem">';
+/** How the browser's trip back went, for the page it lands on. */
+export type CallbackOutcome = { kind: "signed-in" } | { kind: "failed"; message: string };
+
+const MARK =
+  '<svg class=mark viewBox="71.97 122.5 264.58 264.58" aria-hidden=true><path fill=currentColor d="m 202.95,150.74 c -114.16,0 -159.78,115.07 -112.55,202.09 0.81,1.43 1.89,2.01 3.24,2.01 H 136.56 c 2.43,0 2.97,-1.43 0.81,-2.86 -39.13,-27.48 -35.63,-155.14 65.58,-156.29 101.75,-1.14 93.11,90.17 83.4,107.63 -3.11,5.49 -12.68,27.32 -13.45,6.58 0,-11.15 0.02,-34.91 0.02,-81.06 0,-1.72 -1.08,-2.86 -2.7,-2.86 h -39.13 c -1.62,0 -2.7,1.14 -2.7,2.86 v 0.15 c -0.08,0.3 -0.13,0.62 -0.13,0.97 l 0,16.21 c 0,16.26 -1.57,19.17 -16.19,19.55 -0.51,0 -1.04,0 -1.57,0 -0.87,0 -1.7,0 -2.49,0.02 -0.79,-0.01 -1.62,-0.02 -2.49,-0.02 -0.54,0 -1.06,0 -1.57,0 -14.52,-0.38 -16.32,-3.02 -16.32,-20.68 v -16.21 c 0,-1.72 -1.08,-2.86 -2.7,-2.86 h -39.13 c -1.62,0 -2.7,1.14 -2.7,2.86 0,186.76 0.08,6.94 0.08,107.89 0,1.72 1.08,2.86 2.7,2.86 h 39.13 c 1.62,0 2.7,-1.14 2.7,-2.86 v -16.21 c 0,-17.53 1.78,-20.26 16.02,-20.66 0.56,0 1.13,0 1.72,0 0.9,0 1.75,0 2.57,-0.02 0.82,0.01 1.67,0.02 2.57,0.02 0.58,0 1.16,0 1.72,0 9.24,0.26 13.73,2.56 16.76,8.81 2.74,9.39 1.78,22.36 6.5,33.22 1.04,1.66 2.17,3.17 3.38,4.54 8.34,9.41 20.59,12.17 32.91,12.37 1.33,0.04 2.66,0.06 3.99,0.06 80.16,0 103.64,-208.1 -72.87,-208.1 z m 69.9,153.7 c 0,0.86 0,2.23 0,3.79 0,-0.39 0,-0.79 0,-1.21 z"/></svg>';
+
+const STYLE = `
+:root{color-scheme:dark;--bg:#060606;--surface:#0d0d0d;--border:#292929;--fg:#f5f5f5;--muted:#a4a4a4;--accent:#2fcdfb;--danger:#e88780}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#f5f5f5;--surface:#fff;--border:#a4a4a4;--fg:#060606;--muted:#595959;--accent:#042e3a;--danger:#a8322b}}
+*{box-sizing:border-box}
+body{display:grid;place-items:center;min-height:100vh;margin:0;padding:1.5rem;background:var(--bg);color:var(--fg);font:16px/1.5 "Space Grotesk",ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{display:grid;justify-items:center;gap:1.25rem;width:min(26rem,100%);padding:2.5rem 2rem;border:1px solid var(--border);border-radius:16px;background:var(--surface);text-align:center}
+.mark{width:72px;height:72px;color:var(--accent);animation:hop 2.4s ease-in-out infinite}
+.failed .mark{color:var(--danger);animation:none}
+h1{margin:0;font-size:1.5rem;font-weight:500;line-height:1.3;overflow-wrap:anywhere;text-wrap:balance}
+p{margin:0;color:var(--muted);text-wrap:balance}
+.prompt{padding:.5rem .875rem;border-radius:8px;background:var(--bg);color:var(--fg);font:14px "Space Mono",ui-monospace,"SF Mono",Menlo,monospace}
+.prompt::before{content:"$ ";color:var(--accent)}
+.prompt::after{content:"";display:inline-block;width:.55em;height:1.1em;margin-left:.15em;vertical-align:-.2em;background:var(--accent);animation:blink 1.1s steps(1) infinite}
+@keyframes hop{0%,60%,100%{transform:none}30%{transform:translateY(-6px) rotate(-4deg)}}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.mark,.prompt::after{animation:none}}
+`;
+
+/** The page the browser lands on after sign-in: self-contained, so it loads nothing. */
+export function callbackPage(outcome: CallbackOutcome): string {
+  const heading =
+    outcome.kind === "signed-in" ? "You're signed in to hpy." : escapeHtml(outcome.message);
+  return `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>hpy</title><style>${STYLE}</style><body><main class=${outcome.kind}>${MARK}<h1>${heading}</h1><p>You can close this tab and return to your terminal.</p><code class=prompt aria-hidden=true>hpy</code></main></body></html>`;
+}
 
 /**
  * Binds the loopback redirect listener; answers its port and the callback,
@@ -209,21 +237,25 @@ export async function listen(): Promise<{
     const code = params.get("code") ?? null;
     const state = params.get("state") ?? null;
     let result: { ok: Callback } | { err: AtprotoError };
-    let message: string;
+    let outcome: CallbackOutcome;
     if (error !== null) {
       const why = params.get("error_description") ?? error;
       result = { err: AtprotoError.other(`sign-in was not completed: ${why}`) };
-      message = `Sign-in was not completed: ${escapeHtml(why)}.`;
+      outcome = { kind: "failed", message: `Sign-in was not completed: ${why}.` };
     } else if (code !== null && state !== null) {
       result = { ok: { code, state, iss: params.get("iss") ?? null } };
-      message = "You're signed in to hpy.";
+      outcome = { kind: "signed-in" };
     } else {
       result = { err: AtprotoError.other("the sign-in response had no code") };
-      message = "Sign-in failed: the response had no code.";
+      outcome = { kind: "failed", message: "Sign-in failed: the response had no code." };
     }
-    const html = `${PAGE}<p>${message}</p><p>You can close this tab and return to your terminal.</p></body>`;
+    const html = callbackPage(outcome);
     res.writeHead(200, {
       "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy":
+        "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer",
       "Content-Length": String(Buffer.byteLength(html)),
       Connection: "close",
     });
