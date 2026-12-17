@@ -1,3 +1,15 @@
+# [1.0.0-alpha.38](https://github.com/happyproto/cli/compare/v1.0.0-alpha.37...v1.0.0-alpha.38) (2026-12-17)
+
+
+### Bug Fixes
+
+* **login:** the callback page escapes its own heading; no caching, referrer, framing, base or form targets ([d15a7ec](https://github.com/happyproto/cli/commit/d15a7ec11d4e73f3c79e31effb0105b40c16c4a7))
+
+
+### Features
+
+* **login:** a styled, self-contained page for the browser after sign-in ([a4cf99f](https://github.com/happyproto/cli/commit/a4cf99fde4a5218d3db1215232c9054807966082))
+
 # [1.0.0-alpha.37](https://github.com/happyproto/cli/compare/v1.0.0-alpha.36...v1.0.0-alpha.37) (2026-12-10)
 
 
