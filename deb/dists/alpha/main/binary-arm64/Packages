@@ -391,6 +391,23 @@ Description: The HappyProto command line.
 
 Package: hpy
 Architecture: arm64
+Version: 1.0.0~alpha.38
+Priority: optional
+Section: devel
+Maintainer: HappyProto <packages@happyproto.at>
+Installed-Size: 84445
+Filename: pool/alpha/h/hpy/hpy_1.0.0~alpha.38_arm64.deb
+Size: 40257364
+MD5sum: e88939933703312625d005a14368dc03
+SHA1: 8cb7c8041943a359a955f120f0be27a6c16f1485
+SHA256: 7417088679ed846dc0fb74f19df09f2b6ca058215e01fb73052cb2f22914fcf4
+SHA512: 1b4983ea9d42031d27a759c49f7e4d14594305447f0e6a02e4151deac3a7a901f099b6550dd76688778deaf5bd89681f0a7397fe926ee3c4e2f4f9a521ef8b5c
+Homepage: https://happyproto.at
+Description: The HappyProto command line.
+ Publishes and manages HappyView plugins in the HappyProto registry.
+
+Package: hpy
+Architecture: arm64
 Version: 1.0.0~alpha.3
 Priority: optional
 Section: devel
