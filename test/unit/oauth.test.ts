@@ -2,6 +2,7 @@
 import { afterEach, expect, it } from "vitest";
 import { DpopKey } from "../../src/atproto/dpop.ts";
 import {
+  callbackPage,
   callbackParams,
   escapeHtml,
   exchange,
@@ -255,4 +256,26 @@ it("the_callback_page_shows_the_error_description_as_text", async () => {
   expect(page).not.toContain("<b>");
   expect(String(await denied)).toContain(`sign-in was not completed: ${said}`);
   expect(escapeHtml("a&b")).toBe("a&#38;b");
+});
+
+// TS-only: the callback page is styled but self-contained, so a loopback page fetches nothing.
+it("the_callback_page_loads_nothing_and_says_how_it_went", async () => {
+  const l = await listen();
+  const res = await fetch(`http://127.0.0.1:${l.port}/oauth/callback?code=c&state=s`);
+  expect(res.headers.get("content-security-policy")).toBe(
+    "default-src 'none'; style-src 'unsafe-inline'",
+  );
+  const page = await res.text();
+  await l.callback;
+  expect(page).toContain("<main class=signed-in>");
+  expect(page).toContain("<h1>You're signed in to hpy.</h1>");
+  expect(page).toContain("<svg class=mark");
+  expect(page).not.toMatch(/https?:|\bsrc=|\bhref=|url\(|@import/);
+
+  const failed = callbackPage({
+    kind: "failed",
+    message: "Sign-in failed: the response had no code.",
+  });
+  expect(failed).toContain("<main class=failed>");
+  expect(failed).toContain("<h1>Sign-in failed: the response had no code.</h1>");
 });
