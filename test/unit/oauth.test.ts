@@ -263,8 +263,10 @@ it("the_callback_page_loads_nothing_and_says_how_it_went", async () => {
   const l = await listen();
   const res = await fetch(`http://127.0.0.1:${l.port}/oauth/callback?code=c&state=s`);
   expect(res.headers.get("content-security-policy")).toBe(
-    "default-src 'none'; style-src 'unsafe-inline'",
+    "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   );
+  expect(res.headers.get("cache-control")).toBe("no-store");
+  expect(res.headers.get("referrer-policy")).toBe("no-referrer");
   const page = await res.text();
   await l.callback;
   expect(page).toContain("<main class=signed-in>");
@@ -278,4 +280,10 @@ it("the_callback_page_loads_nothing_and_says_how_it_went", async () => {
   });
   expect(failed).toContain("<main class=failed>");
   expect(failed).toContain("<h1>Sign-in failed: the response had no code.</h1>");
+});
+
+it("the_callback_page_escapes_a_failure_message_itself", () => {
+  const page = callbackPage({ kind: "failed", message: "<b>" });
+  expect(page).toContain("<h1>&#60;b&#62;</h1>");
+  expect(page).not.toContain("<b>");
 });
