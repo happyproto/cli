@@ -51,6 +51,8 @@ export class FakeRepo implements Repo {
   wrongCid: string | undefined;
   /** The grant a publish pre-checks. `null` is a repo that does not know its scopes. */
   scopes: string | null;
+  /** What `describeServer` says the PDS accepts. */
+  uploadLimit: number | null = null;
 
   constructor(o: { wrongCid?: string; scopes?: string } = {}) {
     this.wrongCid = o.wrongCid;
@@ -81,6 +83,10 @@ export class FakeRepo implements Repo {
       .filter(([key]) => key.split(" ")[0] === c)
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([key, [v, cid]]) => ({ uri: uri(c, key.split(" ")[1] as string), cid, value: v }));
+  }
+
+  async blobUploadLimit(): Promise<number | null> {
+    return this.uploadLimit;
   }
 
   async uploadBlob(b: Uint8Array, mime: string): Promise<Json> {
