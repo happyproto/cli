@@ -65,3 +65,21 @@ it("list_records_follows_the_cursor", async () => {
   const all = await (await repo(hv, pds)).listRecords("c");
   expect(all.map((r) => r.uri)).toEqual(["at://d/c/1", "at://d/c/2"]);
 });
+
+it("the_upload_limit_comes_from_describe_server_and_is_null_when_unsaid", async () => {
+  const [hv, pds] = [await start(), await start()];
+  pds.given("GET", "/xrpc/com.atproto.server.describeServer", {
+    json: { did: "did:web:pds.example", blobUploadLimit: 5242880 },
+  });
+  expect(await (await repo(hv, pds)).blobUploadLimit()).toBe(5242880);
+
+  const [hv2, bare] = [await start(), await start()];
+  bare.given("GET", "/xrpc/com.atproto.server.describeServer", {
+    json: { did: "did:web:pds.example" },
+  });
+  expect(await (await repo(hv2, bare)).blobUploadLimit()).toBeNull();
+
+  const [hv3, down] = [await start(), await start()];
+  down.given("GET", "/xrpc/com.atproto.server.describeServer", { status: 500, json: {} });
+  expect(await (await repo(hv3, down)).blobUploadLimit()).toBeNull();
+});

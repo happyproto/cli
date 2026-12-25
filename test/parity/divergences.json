@@ -16,5 +16,185 @@
     "reason": "hv's subcommand list gained sync, which the frozen Rust reference doesn't have",
     "pr": "happyproto/cli#42",
     "ts_sha256": "edcad4994ea81f5ea53ac5b07a8912ef65e2e64f4e3937339d2adb990a66a462"
+  },
+  {
+    "case": "@mock @plugin=build @mockcred=new -- -C p registry plugin publish --dry-run --no-build",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "dbb0622dd5ef688391aec54e4a465cdf7628ab6ed9eaed572ce4985a9867d319"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=new -- -C p registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "dbb0622dd5ef688391aec54e4a465cdf7628ab6ed9eaed572ce4985a9867d319"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=new -- --json -C p registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "dbb0622dd5ef688391aec54e4a465cdf7628ab6ed9eaed572ce4985a9867d319"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=has -- -C p registry plugin publish --dry-run --version 1.0.1",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "ee2694c571eb791110d3396e9f25ed3675b7fdd9e49cfa07d932f14579ec30ef"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=changed -- --json -C p registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "59042f7d3c3354630aebd266166870376d8679a084c9c09101981f177e644aef"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=new -- --no-input -C p registry plugin publish",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "4b3bdc7a925557b8a4015dfdee3d5a632fcb889330d0f490fa46aa0e1b444024"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=new -- -C p registry plugin publish --yes",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "7a9d428346b051b959c69bf65025ffd005c6a3befa3193b8accb3fe461a62a1f"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=new -- --json -C p registry plugin publish --yes --wait",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "5f7e195588fd7956571ffbe9ca6ec58d3a0bd8ab880438fed9ec9bd6c7f82ff9"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=new -- -C p registry plugin publish --yes ;; -C p registry plugin publish --yes ;; --json -C p registry plugin publish -y",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "44daab8a42ac94624f2bf64a7c8b9155e0e893c572f88dfc646acf81479e7758"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=has -- -C p registry plugin publish --yes",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "3abe8e70ef2475dad780508e31571f418d1e94693ca7b494791feeaf80178c70"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=changed -- --json -C p registry plugin publish --yes",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "b206c463c0043691746e0a8afcdee3d1828b2daa42a8f466079d32e858b3710b"
+  },
+  {
+    "case": "@mock @plugin=noproject @mockcred=new -- -C p registry plugin publish --yes",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "3335cec13b3e29e8a2fed1575000d1c14f17a86b0a7f8a842bebeb425e943fe4"
+  },
+  {
+    "case": "@mock @plugin=noproject @mockcred=has -- -C p registry plugin publish --yes",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "3abe8e70ef2475dad780508e31571f418d1e94693ca7b494791feeaf80178c70"
+  },
+  {
+    "case": "@mock @plugin=noproject @mockcred=changed -- -C p registry plugin publish --yes",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "6d8c8bc4a3da112d595e1ac384caf7e6043e9c180b3815f9325256881a6a45c6"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=refuse -- -C p registry plugin publish --yes",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "be6b99483d7e882790d81b081232bab9727c6c5efc0e623c902b4a7259e94b1f"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=badcid -- -C p registry plugin publish --yes",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "e2d7229da79e2db9b45ce5a926e431c35046f2eb43be4f09274e190da4cba52f"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=flaky -- -C p registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "12ec6853eb50488a7818eb99f7847af00d86b0776384a66b0bb20ba8f38a6424"
+  },
+  {
+    "case": "@mock @plugin=beta @mockcred=has -- -C p registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "c0b2a31f1c45fcfd18ce8d43e0d95ab2676aaf7c5273c59de03b779d88d9f4b9"
+  },
+  {
+    "case": "@mock @plugin=rc @mockcred=has -- -C p registry plugin publish --dry-run --track beta",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "44fedc1658e05323dc2ae46c4326fb0dcd1d0ac426b87326d0a48902e6c508db"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=html -- -C p --no-input registry plugin publish --yes ;; -C p --json registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "722030a6f4b49ec8ac54e02c237af470a6c51ab8eb8090fcd2f6e775e6da48ca"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=e500 -- -C p --no-input registry plugin publish --yes ;; -C p --json registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "aee4ea27726b338accde5280b9b52fd77df240b1914325ec61b155b851336a02"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=e500t -- -C p --no-input registry plugin publish --yes ;; -C p --json registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "665b851728e10cc7436c340903757f05e41a5ae8e48febb943f6f7f4e7a28143"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=empty -- -C p --no-input registry plugin publish --yes ;; -C p --json registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "722030a6f4b49ec8ac54e02c237af470a6c51ab8eb8090fcd2f6e775e6da48ca"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=shape -- -C p --no-input registry plugin publish --yes ;; -C p --json registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "674a6e219aa35975898bd375a639a100b490a4a2eae0c6a4dc48426156e03eb9"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=r429 -- -C p --no-input registry plugin publish --yes ;; -C p --json registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "76705d061dd281adebac164ba7b02bb8d74fbeb13ee6471052d5fe077fa353f5"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=e401 -- -C p --no-input registry plugin publish --yes ;; -C p --json registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "82463783ff878e04013688cc4bc241a700e001d373cc5d3825611e81d03e336a"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=exp -- -C p --no-input registry plugin publish --yes ;; -C p --json registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "3771cfff0ad91311b92e9354856cd89f9be68fd9458f428ca82fe5593f8bf431"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=e403 -- -C p --no-input registry plugin publish --yes ;; -C p --json registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "bf3a250b8d3482dec57752dc917804f4eb67b647cb6360c6519eaf32e90821fb"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=e404j -- -C p --no-input registry plugin publish --yes ;; -C p --json registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "4baa207dfe1dcc3d68bc289533a667b0669766c869b675732acbede0553a7c93"
+  },
+  {
+    "case": "@mock @plugin=basic @mockcred=weird -- -C p --no-input registry plugin publish --yes ;; -C p --json registry plugin publish --dry-run",
+    "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
+    "pr": "happyproto/cli#51",
+    "ts_sha256": "e06f01a487f02e2b114f9faa5fbd26bf89ac094c9df2597099c707cb9c115cad"
   }
 ]
