@@ -461,6 +461,27 @@ it("an_upload_the_pds_stores_under_another_cid_fails_naming_both", async () => {
   expect(reg.published).toEqual([]);
 });
 
+it("a_blob_past_the_pds_upload_limit_is_refused_before_any_upload", async () => {
+  const [, p] = prepared("1.0.0");
+  const largest = Math.max(...p.blobs.map((b) => b.bytes.length));
+  const repo = new FakeRepo();
+  repo.uploadLimit = largest - 1;
+  const reg = new FakeRegistry();
+  const err = await failure(run(p, repo, reg, false));
+  expect(err.message).toContain(`at most ${largest - 1} bytes`);
+  expect(err.message).toContain(`${largest} bytes`);
+  expect(repo.blobs).toEqual([]);
+  expect(reg.published).toEqual([]);
+});
+
+it("blobs_within_the_pds_upload_limit_publish", async () => {
+  const [, p] = prepared("1.0.0");
+  const repo = new FakeRepo();
+  repo.uploadLimit = 100 * 1024 * 1024;
+  const out = published(await run(p, repo, new FakeRegistry(), false));
+  expect(out.uploaded).toBe(true);
+});
+
 it("a_publish_cut_off_after_the_uploads_resumes_when_run_again", async () => {
   const [, p] = prepared("1.0.0");
   const repo = new FakeRepo();

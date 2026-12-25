@@ -27,6 +27,8 @@ export interface Repo {
   listRecords(collection: string): Promise<StoredRecord[]>;
   /** Uploads a blob and answers the blob ref JSON (`{$type, ref, mimeType, size}`). */
   uploadBlob(bytes: Uint8Array, mime: string): Promise<Json>;
+  /** The largest blob the PDS says it accepts, or null when it doesn't say. */
+  blobUploadLimit(): Promise<number | null>;
   /**
    * The scopes this session was granted, where they are known. null means not
    * knowable here rather than none granted, so a caller that pre-checks a
@@ -133,5 +135,16 @@ export class HappyViewRepo implements Repo {
 
   async uploadBlob(bytes: Uint8Array, mime: string): Promise<Json> {
     return this.#hv.uploadBlob(this.#cred, bytes, mime);
+  }
+
+  async blobUploadLimit(): Promise<number | null> {
+    let described: Json | null;
+    try {
+      described = await this.#pdsGet("com.atproto.server.describeServer", []);
+    } catch {
+      return null;
+    }
+    const limit = field(described, "blobUploadLimit");
+    return typeof limit === "number" && Number.isSafeInteger(limit) && limit > 0 ? limit : null;
   }
 }
