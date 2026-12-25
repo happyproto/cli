@@ -337,6 +337,18 @@ export function summary(p: Prepared, track: string): string {
   return lines.join("\n");
 }
 
+/** Refuses before any upload a blob past what the PDS says it accepts. A PDS that doesn't say is left to refuse it itself. */
+async function checkUploadLimit(repo: Repo, blobs: readonly Blob[]): Promise<void> {
+  const limit = await repo.blobUploadLimit();
+  if (limit === null) return;
+  const over = blobs.filter((b) => b.bytes.length > limit);
+  if (over.length === 0) return;
+  const lines = over.map((b) => `  • the ${b.what} is ${b.bytes.length} bytes`);
+  throw Failure.usage(
+    `your PDS accepts blobs of at most ${limit} bytes, so nothing was published:\n${lines.join("\n")}\nMake the module smaller, or publish from an account on a PDS that accepts larger blobs.`,
+  );
+}
+
 /** Uploads `blob`, refusing an answer under any CID but the one the artifact already names it by. */
 async function uploadChecked(repo: Repo, blob: Blob): Promise<void> {
   let stored: Json;
@@ -501,6 +513,7 @@ export async function execute(
   const mimes = p.blobs.map((b) => b.mime);
   if (p.icon !== undefined) mimes.push(p.icon.mime);
   checkGrant(repo, mimes, p.name, p.version);
+  await checkUploadLimit(repo, p.icon === undefined ? p.blobs : [...p.blobs, p.icon]);
   const project = await call(registry.getProject(did, p.name));
   let put: ProjectDetails | undefined;
   if (project === null) {
