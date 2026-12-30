@@ -1,3 +1,15 @@
+# [1.0.0-alpha.39](https://github.com/happyproto/cli/compare/v1.0.0-alpha.38...v1.0.0-alpha.39) (2026-12-30)
+
+
+### Bug Fixes
+
+* **pull:** install the official plugins from their latest channel ([306a0f5](https://github.com/happyproto/cli/commit/306a0f5fdc5e4cf6f0d1374c73175b9a97493a01))
+
+
+### Features
+
+* **publish:** check the PDS blob upload limit before uploading ([547d4b7](https://github.com/happyproto/cli/commit/547d4b721ce3819d825a2672fe6450a837d491f4))
+
 # [1.0.0-alpha.38](https://github.com/happyproto/cli/compare/v1.0.0-alpha.37...v1.0.0-alpha.38) (2026-12-17)
 
 
