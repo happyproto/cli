@@ -196,5 +196,17 @@
     "reason": "publish asks the PDS for its blob upload limit before uploading, which the frozen Rust reference doesn't",
     "pr": "happyproto/cli#51",
     "ts_sha256": "e06f01a487f02e2b114f9faa5fbd26bf89ac094c9df2597099c707cb9c115cad"
+  },
+  {
+    "case": "@mock HPY_REGISTRY_URL=$MOCK/hvreg HPY_HAPPYVIEW_DOWNLOAD=$MOCK/dl HPY_GITHUB_API=$MOCK/gh @project=codemod HPY_HAPPYVIEW_CODEMOD=proj/fake-codemod HAPPYVIEW_API_KEY=hv_0123456789abcdef0123456789abcdef @keep=~/pulled/happyview.toml @keep=~/pulled/src/jobs/cleanup.lua @keep=~/pulled/src/lexicons/com/example/listPosts.lua -- hv pull --legacy --url $MOCK/pv2 pulled",
+    "reason": "pull --legacy installs the official plugins from their latest channel; the frozen Rust reference asks for beta",
+    "pr": "happyproto/cli#52",
+    "ts_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+    "case": "@mock HPY_REGISTRY_URL=$MOCK/hvreg HPY_HAPPYVIEW_DOWNLOAD=$MOCK/dl HPY_GITHUB_API=$MOCK/gh @project=codemod HPY_HAPPYVIEW_CODEMOD=proj/fake-codemod HAPPYVIEW_API_KEY=hv_0123456789abcdef0123456789abcdef -- --json hv pull --legacy --url $MOCK/pv2 --dry-run",
+    "reason": "pull --legacy installs the official plugins from their latest channel; the frozen Rust reference asks for beta",
+    "pr": "happyproto/cli#52",
+    "ts_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
   }
 ]
