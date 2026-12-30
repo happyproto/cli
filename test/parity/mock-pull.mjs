@@ -285,7 +285,9 @@ export function mountPull(s) {
       "GET",
       "/hvreg/xrpc/at.happyproto.registry.resolveChannel",
       { json: steam.versionJson() },
-      (r) => r.query.get("name") === "steam" && r.query.get("channel") === "beta",
+      (r) =>
+        r.query.get("name") === "steam" &&
+        ["latest", "beta"].includes(r.query.get("channel") ?? ""),
     ),
   );
   // The host's release, and the Linux one `dev --network local` asks for (the fake `docker`
