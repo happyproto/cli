@@ -646,12 +646,12 @@ fi
       stack,
       [Plugin.interpreter("happyview-lua", "lua", "\0asm lua"), libraryWithSecret(), steam],
       (s) => {
-        // The official project of a v2 plugin, on its beta channel.
+        // The official project of a v2 plugin, on its latest channel.
         s.given(
           "GET",
           "/xrpc/at.happyproto.registry.resolveChannel",
           { json: steamVersion },
-          (r) => r.query.get("name") === "steam" && r.query.get("channel") === "beta",
+          (r) => r.query.get("name") === "steam" && r.query.get("channel") === "latest",
         );
       },
     );
@@ -760,7 +760,7 @@ fi
     expect(Object.keys(t.interpreters)).toEqual(["lua"]);
     expect(t.libraries["happyview.db"].name).toBe("happyview-db");
     expect(t.libraries.steam.did).toBe(OFFICIAL);
-    expect(t.libraries.steam.channel).toBe("beta");
+    expect(t.libraries.steam.channel).toBe("latest");
     expect(t.libraries["homebrew-thing"]).toBeUndefined();
     // Backfill means something only for a record lexicon; v2 sets it on every one.
     expect(Object.keys(t.lexicons)).toEqual(["com.example.post"]);
