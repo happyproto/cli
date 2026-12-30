@@ -364,7 +364,7 @@ const entry = (c: Candidate): PluginEntry => ({
 
 /**
  * A v2 instance's plugins in v3 terms: Lua, every v2 plugin the official publisher has a
- * project for (on its beta channel), and the libraries the rewritten scripts require.
+ * project for (on its latest channel), and the libraries the rewritten scripts require.
  */
 async function v2Plugins(
   ctx: Ctx,
@@ -382,7 +382,7 @@ async function v2Plugins(
     );
   out.interpreters.set("lua", entry(lua));
   for (const pl of list) {
-    const view = await failing(() => reg.resolveChannel(OFFICIAL_PUBLISHER_DID, pl.id, "beta"));
+    const view = await failing(() => reg.resolveChannel(OFFICIAL_PUBLISHER_DID, pl.id, "latest"));
     const a = artifact(view);
     const kind = a ? pluginKind(a.pluginType) : undefined;
     if (!a || kind === undefined) {
@@ -394,7 +394,7 @@ async function v2Plugins(
     const key = kind === "interpreter" ? (a.languageId ?? pl.id) : (a.namespace ?? pl.id);
     const line = secretsLine(pl);
     if (line !== undefined) report.secrets.push(line);
-    out.add(kind, key, { did: OFFICIAL_PUBLISHER_DID, name: pl.id, pin: Pin.channel("beta") }, a);
+    out.add(kind, key, { did: OFFICIAL_PUBLISHER_DID, name: pl.id, pin: Pin.channel("latest") }, a);
   }
   if (requires.length) {
     const libraries = await candidates(reg, "library");
