@@ -239,7 +239,7 @@ export function buildCli(_version: string, sink: (i: Invocation) => void): Comma
     )
     .option(
       "--interpreter <LANGUAGE>",
-      "Interpreter language id; repeatable (default: lua).",
+      "Interpreter language id; repeatable (default: typescript if the registry has it, otherwise lua).",
       collect,
       [],
     )

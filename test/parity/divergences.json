@@ -208,5 +208,17 @@
     "reason": "pull --legacy installs the official plugins from their latest channel; the frozen Rust reference asks for beta",
     "pr": "happyproto/cli#52",
     "ts_sha256": "0737ff59d3ffcf3279ff5cf28830d5a3d424355f499e7c878628071f22f7981b"
+  },
+  {
+    "case": "@mock HPY_REGISTRY_URL=$MOCK/crmany HPY_GITHUB_API=$MOCK/crgh -- hv create --name app --superadmin did:plc:me --happyview-version 3.0.0-alpha.12 --interpreter ruby",
+    "reason": "create lists TypeScript first when the registry has it, where the frozen Rust reference lists Lua first",
+    "pr": "happyproto/cli#53",
+    "ts_sha256": "c609f2a08f68f67883986ef44c2e5e8a7621e5f3f034626f1215b4541f33f3a1"
+  },
+  {
+    "case": "@project=addempty -- -C proj hv scaffold",
+    "reason": "scaffold suggests adding TypeScript, where the frozen Rust reference suggests Lua",
+    "pr": "happyproto/cli#53",
+    "ts_sha256": "64d80ef5f70433212e87b8f515fe31e66d801f6d7e0b4ae3ed7312be2a528360"
   }
 ]
