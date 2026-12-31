@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,14 +11,17 @@ import {
   type Packer,
   prepareTemplate,
   readPackAnswer,
+  refuseOutside,
   type TemplatePrepared,
   templateArtifactToValue,
+  templateRequirement,
 } from "../../src/commands/template-publish.ts";
 import type { Failure } from "../../src/core/failure.ts";
 import { rawCid } from "../../src/plugin/checksum.ts";
 import { DID, FakeRegistry, FakeRepo, projectView } from "../support/fakes.ts";
 
 const PACKAGE = new Uint8Array([0x1f, 0x8b, 8, 0, 1, 2, 3, 4]);
+const PACKAGE_SHA256 = createHash("sha256").update(PACKAGE).digest("hex");
 const TS = "at://did:plc:hp/software.release.project/happyview-typescript";
 
 function packed(o: Partial<Packed> = {}): Packed {
@@ -33,7 +37,7 @@ function packed(o: Partial<Packed> = {}): Packed {
     scripts: ["xrpc.procedure:at.happyproto.bookmarks.createBookmark"],
     variables: [{ name: "SCOPE", description: "Whose.", required: true, default: "all" }],
     clientScopes: ["include:community.lexicon.bookmarks.authManageBookmarks"],
-    sha256: "abc",
+    sha256: PACKAGE_SHA256,
     size: PACKAGE.length,
     ...o,
   };
@@ -161,6 +165,32 @@ it("a_pack_refusal_names_each_file", () => {
   }
   expect(err?.message).toContain("notes/x.txt: is outside src/");
   expect(err?.message).toContain("template.toml:3: bad version");
+});
+
+it("a_refusal_with_only_warnings_shows_them", () => {
+  let err: Failure | undefined;
+  try {
+    readPackAnswer(
+      JSON.stringify({
+        ok: false,
+        diagnostics: [{ path: "src/a.ts", line: 2, severity: "warning", message: "unused import" }],
+      }),
+    );
+  } catch (e) {
+    err = e as Failure;
+  }
+  expect(err?.message).toContain("src/a.ts:2: unused import");
+});
+
+it("a_package_other_than_the_one_happyview_described_is_refused", async () => {
+  const err = await failure(
+    prepareTemplate(templateDir(), undefined, packer(packed({ sha256: "0".repeat(64) }))),
+  );
+  expect(err.message).toContain("but HappyView said");
+  const short = await failure(
+    prepareTemplate(templateDir(), undefined, packer(packed({ size: PACKAGE.length + 1 }))),
+  );
+  expect(short.message).toContain("but HappyView said");
 });
 
 it("a_pack_answer_reads_into_the_facts", () => {
@@ -324,3 +354,50 @@ it
     expect(err.message).toContain("--happyview-version");
   },
 );
+
+const OK_ANSWER = JSON.stringify({
+  ok: true,
+  templateId: "bookmarks",
+  name: "Bookmarks",
+  version: "1.0.0",
+  happyview: ">=3.0.0",
+  license: "MIT",
+  sha256: "abc",
+  size: 2,
+  diagnostics: [],
+});
+
+it.skipIf(process.platform === "win32")("pack_runs_without_hpy_variables", async () => {
+  const bin = fakeHappyView(`env > "$(dirname "$0")/env"\necho '${OK_ANSWER}'`);
+  process.env.HPY_CREDENTIAL = "secret";
+  try {
+    await binaryPacker(bin, [])("pkg", "out");
+  } finally {
+    delete process.env.HPY_CREDENTIAL;
+  }
+  const env = readFileSync(join(bin, "..", "env"), "utf8");
+  expect(env).not.toContain("HPY_");
+  expect(env).toContain("PATH=");
+});
+
+it.skipIf(process.platform === "win32")("a_pack_that_exits_nonzero_is_refused", async () => {
+  const bin = fakeHappyView(`echo '${OK_ANSWER}'\nexit 3`);
+  const err = await failure(binaryPacker(bin, [])("pkg", "out"));
+  expect(err.message).toContain("`happyview template pack` exited 3");
+});
+
+it("the_packing_happyview_must_meet_template_tomls_requirement", () => {
+  const dir = templateDir();
+  writeFileSync(
+    join(dir, "template.toml"),
+    '[template]\nid = "b"\nhappyview = ">=3.0.0-beta.60"\n',
+  );
+  const wanted = templateRequirement(dir);
+  expect(wanted?.toString()).toBe(">=3.0.0-beta.60");
+  expect(() => refuseOutside("3.0.0-beta.61", wanted)).not.toThrow();
+  expect(() => refuseOutside("3.0.0-beta.56", wanted)).toThrow(
+    "--happyview-version 3.0.0-beta.56 is outside template.toml's happyview requirement, >=3.0.0-beta.60",
+  );
+  writeFileSync(join(dir, "template.toml"), '[template]\nid = "b"\n');
+  expect(templateRequirement(dir)).toBeUndefined();
+});

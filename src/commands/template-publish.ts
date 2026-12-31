@@ -2,6 +2,7 @@
 // through the registry's gateway. HappyView packs the package and says what it holds
 // (`happyview template pack`), so the facts a release carries are the ones HappyView reads.
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import type { ProjectView, PublishOut, Registry } from "../atproto/registry.ts";
@@ -13,6 +14,7 @@ import { Failure } from "../core/failure.ts";
 import { ioErrorText } from "../core/io.ts";
 import { type Json, sortKeys, toJson } from "../core/output.ts";
 import { rustJoin } from "../core/paths.ts";
+import { Version, VersionReq } from "../core/semver.ts";
 import {
   array,
   bool,
@@ -53,6 +55,9 @@ import {
   ReleaseSource,
 } from "../project/binary.ts";
 import { cacheRoot } from "../project/cache.ts";
+import { REMOVED_ENV } from "../project/prepare.ts";
+import { childEnv } from "../project/run.ts";
+import { happyviewRequirement } from "../project/template-package.ts";
 import { currentIcon, loadToml } from "./profile.ts";
 import {
   Blob,
@@ -166,10 +171,11 @@ export function readPackAnswer(stdout: string): Packed {
   }
   if (!answer.ok) {
     if (answer.error !== undefined) throw Failure.runtime(answer.error);
-    throw Failure.problems(
-      "cannot publish: HappyView refused the package:",
-      answer.diagnostics.filter((d) => d.severity === "error").map(located),
-    );
+    const errors = answer.diagnostics.filter((d) => d.severity === "error");
+    const shown = errors.length > 0 ? errors : answer.diagnostics;
+    if (shown.length === 0)
+      throw Failure.runtime("HappyView refused the package without saying why");
+    throw Failure.problems("cannot publish: HappyView refused the package:", shown.map(located));
   }
   try {
     return fromStr(stdout, PACKED);
@@ -187,6 +193,7 @@ export function binaryPacker(binary: string, plugins: readonly string[]): Packer
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
       maxBuffer: 64 * 1024 * 1024,
+      env: childEnv([], REMOVED_ENV),
     });
     if (r.error) throw Failure.runtime(`could not run ${binary}: ${ioErrorText(r.error)}`);
     if (/unknown (template subcommand 'pack'|option '[^']*' for template pack)/.test(r.stderr)) {
@@ -194,10 +201,13 @@ export function binaryPacker(binary: string, plugins: readonly string[]): Packer
         "this HappyView has no `template pack`; pass --happyview-version with a release that does",
       );
     }
+    const ended = r.signal !== null ? `was stopped by ${r.signal}` : `exited ${r.status}`;
     if (r.stdout.trim() === "")
-      throw Failure.runtime(`\`happyview template pack\` failed: ${r.stderr.trim()}`);
+      throw Failure.runtime(`\`happyview template pack\` ${ended}: ${r.stderr.trim()}`);
     process.stderr.write(r.stderr);
-    return readPackAnswer(r.stdout);
+    const packed = readPackAnswer(r.stdout);
+    if (r.status !== 0) throw Failure.runtime(`\`happyview template pack\` ${ended}`);
+    return packed;
   };
 }
 
@@ -354,6 +364,11 @@ export async function prepareTemplate(
     } catch (e) {
       throw Failure.runtime(`cannot read the packed template: ${ioErrorText(e)}`);
     }
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
+    if (sha256 !== packed.sha256 || bytes.length !== packed.size)
+      throw Failure.runtime(
+        `the packed template is ${bytes.length} bytes with sha256 ${sha256}, but HappyView said ${packed.size} bytes with sha256 ${packed.sha256}`,
+      );
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
@@ -628,14 +643,56 @@ export async function executeTemplate(
 
 const optArg = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
 
+function parsedVersion(text: string): Version {
+  try {
+    return Version.parse(text.replace(/^v/, ""));
+  } catch {
+    throw Failure.usage(`--happyview-version ${text} is not a version`);
+  }
+}
+
+/** Refuses a `--happyview-version` that template.toml's requirement doesn't allow. */
+export function refuseOutside(given: string, wanted: VersionReq | undefined): void {
+  if (wanted !== undefined && !wanted.matches(parsedVersion(given)))
+    throw Failure.usage(
+      `--happyview-version ${given} is outside template.toml's happyview requirement, ${wanted}`,
+    );
+}
+
+/** `template.toml`'s HappyView requirement, which the HappyView that packs it must meet. */
+export function templateRequirement(dir: string): VersionReq | undefined {
+  let text: string;
+  try {
+    text = readFileSync(rustJoin(dir, "template.toml"), "utf8");
+  } catch (e) {
+    throw Failure.usage(`cannot read template.toml: ${ioErrorText(e)}`);
+  }
+  let requirement: string | undefined;
+  try {
+    requirement = happyviewRequirement(text);
+  } catch (e) {
+    throw Failure.usage(`template.toml: ${(e as Error).message}`);
+  }
+  if (requirement === undefined) return undefined;
+  try {
+    return VersionReq.parse(requirement);
+  } catch {
+    throw Failure.usage(
+      `template.toml's happyview requirement, ${requirement}, is not a version requirement`,
+    );
+  }
+}
+
 async function packerFor(ctx: Ctx, args: Args): Promise<Packer> {
   const env = (k: string) => {
     const v = process.env[k];
     return v === undefined || v === "" ? undefined : v;
   };
   const source = ReleaseSource.fromEnv(env);
-  const version =
-    optArg(args.happyviewVersion) ?? (await latestVersion(httpClient(), source, HOST_TARGET));
+  const wanted = templateRequirement(ctx.dir);
+  const given = optArg(args.happyviewVersion);
+  if (given !== undefined) refuseOutside(given, wanted);
+  const version = given ?? (await latestVersion(httpClient(), source, HOST_TARGET, wanted));
   const binary = await ensureBinary(httpClient(), source, cacheRoot(), version, HOST_TARGET, (m) =>
     ctx.out.status(m),
   );
