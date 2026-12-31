@@ -285,16 +285,16 @@ async function projectBundle(
   modules: string[],
   url: string,
 ): Promise<Bundle> {
-  const b = bundle(root, modules);
   const withConfigs = bundle(root, modules, true);
-  if (withConfigs.files.length === b.files.length) return b;
+  const configs = withConfigs.files.filter(isRootConfig);
+  if (configs.length === 0) return withConfigs;
   const version = await servedVersion(url);
   if (acceptsRootConfigs(version)) return withConfigs;
-  const left = withConfigs.files.filter(isRootConfig).join(", ");
+  const left = configs.join(", ");
   ctx.out.status(
     `warning: not sending ${left}: ${url} runs ${version === undefined ? "a HappyView that doesn't say its version" : `HappyView ${version}`}, and deploys take root configs from ${ROOT_CONFIGS_SINCE}, so its scripts resolve imports without them`,
   );
-  return b;
+  return bundle(root, modules);
 }
 
 const asFailure = (e: unknown) => Failure.from(e);
