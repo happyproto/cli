@@ -33,7 +33,8 @@ const UNIX = process.platform !== "win32";
 type Execve = (file: string, args: string[], env: Record<string, string>) => never;
 
 /**
- * The environment the binary gets: `hpy`'s, plus `envs`, less `removeEnv`. Windows names are
+ * The environment the binary gets: `hpy`'s less every `HPY_` variable (credentials among them,
+ * which HappyView never reads), plus `envs`, less `removeEnv`. Windows names are
  * case-insensitive, as `Command::env_remove` and `env` treat them there, so `Plugin_Dir` is
  * removed or replaced along with `PLUGIN_DIR`.
  */
@@ -44,7 +45,10 @@ export function childEnv(
   from: NodeJS.ProcessEnv = process.env,
 ): Record<string, string> {
   const env: Record<string, string> = {};
-  for (const [k, v] of Object.entries(from)) if (v !== undefined) env[k] = v;
+  for (const [k, v] of Object.entries(from)) {
+    const own = windows ? k.toUpperCase().startsWith("HPY_") : k.startsWith("HPY_");
+    if (v !== undefined && !own) env[k] = v;
+  }
   const drop = (name: string) => {
     if (!windows) {
       delete env[name];
