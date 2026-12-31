@@ -266,9 +266,14 @@ editor without the dev server, or in CI.
 
 `dev`, `types` and `create` also write the settings file that points a
 language server at those types, when the project does not have one yet:
-`tsconfig.json` for TypeScript or JavaScript and `.luarc.json` for Lua
-(LuaLS). A file you already have is never changed; `hpy` says what to add
-to it instead. The starter handler `create` writes already names its types.
+`tsconfig.json` for TypeScript, `jsconfig.json` for JavaScript alone, and
+`.luarc.json` for Lua (LuaLS). A file you already have is never changed; `hpy`
+says what to add to it instead. The starter handler `create` writes already
+names its types.
+
+The `tsconfig.json` and `jsconfig.json` `hpy` writes map `@/*` to `src/*`, so
+`import { shout } from "@/lib/format"` imports `src/lib/format.ts`. HappyView
+resolves the same alias when the project has neither file.
 
 `hv` is short for `happyview`. `dev`, `check`, `test` and `types` take `--locked`,
 which fails instead of updating a lock that no longer matches
