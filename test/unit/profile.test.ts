@@ -13,6 +13,7 @@ import {
   editableFromView,
   editableToDetails,
   fromEditable,
+  pluginView,
   pulledConfig,
   putError,
   putProject,
@@ -182,4 +183,14 @@ it("a_pull_writes_the_registrys_project_and_keeps_the_icon_path", () => {
   expect(cfg.authors[0]?.email).toBe("a@x.io");
   expect(cfg.security[0]?.url).toBe("https://x.io/security");
   expect(cfg.keywords).toEqual(["k"]);
+});
+
+it("a_template_is_refused_as_a_plugin_project_by_name", () => {
+  const view = {
+    ...projectView(DID, "blog", "library"),
+    type: "template" as const,
+    pluginType: undefined,
+  };
+  expect(() => pluginView(view)).toThrow("`blog` is a template in the registry, not a plugin");
+  expect(pluginView(projectView(DID, "lib", "library")).pluginType).toBe("library");
 });
