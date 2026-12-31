@@ -28,7 +28,7 @@ export const PUBLISH_COLLECTIONS = [
 
 /** The collections a template publish writes to: a plugin's, with the template sidecar. */
 export const TEMPLATE_PUBLISH_COLLECTIONS = [
-  ...PUBLISH_COLLECTIONS.filter((c) => c !== SIDECAR_NSID),
+  ...PUBLISH_COLLECTIONS.filter((c) => c !== SIDECAR_NSID && c !== STATUS_NSID),
   TEMPLATE_SIDECAR_NSID,
 ] as const;
 
