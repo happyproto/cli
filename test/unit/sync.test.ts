@@ -158,9 +158,19 @@ it("unsafe_bundle_paths_are_named", () => {
     ".env",
     "README.md",
     ".happyview/plugins/x.wasm",
+    "src/../tsconfig.json",
+    "./tsconfig.json",
+    "package.json",
   ])
     expect(unsafePath(bad), bad).toBeDefined();
-  for (const good of ["happyview.toml", "src/lexicons/a/b.json", ".happyview/build/m.wasm"])
+  for (const good of [
+    "happyview.toml",
+    "tsconfig.json",
+    "jsconfig.json",
+    "tsconfig.base.json",
+    "src/lexicons/a/b.json",
+    ".happyview/build/m.wasm",
+  ])
     expect(unsafePath(good), good).toBeUndefined();
 });
 
