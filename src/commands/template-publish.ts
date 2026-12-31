@@ -185,15 +185,18 @@ export function binaryPacker(binary: string, plugins: readonly string[]): Packer
     for (const p of plugins) argv.push("--plugin", p);
     const r = spawnSync(binary, argv, {
       encoding: "utf8",
-      stdio: ["ignore", "pipe", "inherit"],
+      stdio: ["ignore", "pipe", "pipe"],
       maxBuffer: 64 * 1024 * 1024,
     });
     if (r.error) throw Failure.runtime(`could not run ${binary}: ${ioErrorText(r.error)}`);
-    if (r.stdout.includes("unknown template subcommand 'pack'")) {
+    if (r.stderr.includes("unknown template subcommand 'pack'")) {
       throw Failure.usage(
         "this HappyView has no `template pack`; pass --happyview-version with a release that does",
       );
     }
+    if (r.stdout.trim() === "")
+      throw Failure.runtime(`\`happyview template pack\` failed: ${r.stderr.trim()}`);
+    process.stderr.write(r.stderr);
     return readPackAnswer(r.stdout);
   };
 }
