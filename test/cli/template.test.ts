@@ -8,6 +8,7 @@ import { HV_DID, mountRegistry, Plugin, Stack, says } from "../support/hv-stack.
 import { query } from "../support/mock-server.ts";
 import { packageOf } from "../support/template.ts";
 
+const unix = process.platform !== "win32";
 const KEY = "hv_0123456789abcdef0123456789abcdef";
 const PKG = "https://templates.example/bookmarks-0.1.0.tar.gz";
 
@@ -53,7 +54,7 @@ function binaryAdds(stack: Stack): Record<string, string> {
 }
 
 describe("on the project", () => {
-  it("adds the template with the binary, then the plugins it needs", async () => {
+  it.skipIf(!unix)("adds the template with the binary, then the plugins it needs", async () => {
     const stack = await newStack();
     mountRegistry(stack, [
       Plugin.interpreter("happyview-typescript", "typescript", "\0asm ts"),
@@ -77,7 +78,7 @@ describe("on the project", () => {
     expect(out.added.map((a: { key: string }) => a.key)).toEqual(["typescript", "db"]);
   });
 
-  it("leaves a plugin the project already names", async () => {
+  it.skipIf(!unix)("leaves a plugin the project already names", async () => {
     const stack = await newStack();
     writeFileSync(
       join(stack.project, "happyview.toml"),
@@ -91,14 +92,14 @@ describe("on the project", () => {
     expect(read(join(stack.project, "happyview.toml"))).not.toContain("typescript =");
   });
 
-  it("stops where the binary fails, adding nothing", async () => {
+  it.skipIf(!unix)("stops where the binary fails, adding nothing", async () => {
     const stack = await newStack();
     const r = await stack.hpy(["hv", "template", "add", PKG], { HV_EXIT: "1" });
     expect(r.code).toBe(1);
     expect(stack.server.requests.filter((q) => q.path.includes("xrpc"))).toEqual([]);
   });
 
-  it("removes with the binary", async () => {
+  it.skipIf(!unix)("removes with the binary", async () => {
     const stack = await newStack();
     const r = await stack.hpy([
       "hv",
