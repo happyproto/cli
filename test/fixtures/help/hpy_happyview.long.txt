@@ -11,8 +11,8 @@ Commands:
   build     Build every compiled script module in happyview.toml into .happyview/build/
   check     Build the project's snapshot without serving it; exits non-zero on any error
   test      Run the project's tests
-  types     Write editor types for the project into .happyview/types/, and the tsconfig.json or
-            .luarc.json that points editors at them
+  types     Write editor types for the project into .happyview/types/, and the tsconfig.json,
+            jsconfig.json, or .luarc.json that points editors at them
   login     Sign in to a HappyView instance through your browser, to deploy to it
   logout    Sign out of an instance
   whoami    Show the instances you are signed in to
