@@ -32,13 +32,42 @@ it("each_language_gets_its_settings_once", () => {
   expect(writeEditorConfig(dir, ["lua", "typescript"])).toEqual([]);
 });
 
-it("javascript_alone_checks_javascript", () => {
+it("javascript_alone_gets_a_jsconfig_that_checks_javascript", () => {
   const dir = tempdir();
-  writeEditorConfig(dir, ["javascript"]);
-  const ts = readJson(join(dir, "tsconfig.json"));
-  expect(ts.include).toEqual(["src", ".happyview/types/javascript"]);
-  expect(ts.compilerOptions.checkJs).toBe(true);
+  expect(writeEditorConfig(dir, ["javascript"])).toEqual([
+    "wrote jsconfig.json, which points editors at .happyview/types/javascript",
+  ]);
+  const js = readJson(join(dir, "jsconfig.json"));
+  expect(js.include).toEqual(["src", ".happyview/types/javascript"]);
+  expect(js.compilerOptions.checkJs).toBe(true);
+  expect(existsSync(join(dir, "tsconfig.json"))).toBe(false);
   expect(existsSync(join(dir, ".luarc.json"))).toBe(false);
+});
+
+it("the_script_settings_carry_the_at_alias", () => {
+  const dir = tempdir();
+  writeEditorConfig(dir, ["typescript"]);
+  mkdirSync(join(dir, "js"));
+  writeEditorConfig(join(dir, "js"), ["javascript"]);
+  for (const file of [join(dir, "tsconfig.json"), join(dir, "js", "jsconfig.json")]) {
+    const { compilerOptions } = readJson(file);
+    expect(compilerOptions.baseUrl).toBe(".");
+    expect(compilerOptions.paths).toEqual({ "@/*": ["src/*"] });
+  }
+});
+
+it("a_javascript_project_keeps_the_tsconfig_it_has", () => {
+  const dir = tempdir();
+  writeFileSync(
+    join(dir, "tsconfig.json"),
+    '{"include": ["src", ".happyview/types/javascript"]}\n',
+  );
+  expect(writeEditorConfig(dir, ["javascript"])).toEqual([]);
+  expect(existsSync(join(dir, "jsconfig.json"))).toBe(false);
+  writeFileSync(join(dir, "tsconfig.json"), '{"include": ["lib"]}\n');
+  expect(writeEditorConfig(dir, ["javascript"])).toEqual([
+    "tsconfig.json does not name .happyview/types/javascript; add it to its include for editor types",
+  ]);
 });
 
 it("an_existing_file_is_left_alone_and_named", () => {

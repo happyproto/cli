@@ -339,7 +339,7 @@ export function buildCli(_version: string, sink: (i: Invocation) => void): Comma
     leaf(
       hv,
       "types",
-      "Write editor types for the project into .happyview/types/, and the tsconfig.json or .luarc.json that points editors at them.",
+      "Write editor types for the project into .happyview/types/, and the tsconfig.json, jsconfig.json, or .luarc.json that points editors at them.",
       "hv.types",
       sink,
     ),
