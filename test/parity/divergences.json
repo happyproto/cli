@@ -224,13 +224,13 @@
   {
     "case": "@mock HPY_REGISTRY_URL=$MOCK/crmany HPY_GITHUB_API=$MOCK/crgh @keep=~/app/happyview.toml @keep=~/app/happyview.lock @keep=~/app/.gitignore @keep=~/app/.env.example @keep=~/app/.luarc.json @keep=~/app/tsconfig.json @keep=~/app/src/lexicons/com/example/hello.json @keep=~/app/src/lexicons/com/example/hello.lua @keep=~/app/src/lexicons/com/example/hello.ts @keep=~/app/src/lexicons/com/example/hello.js -- hv create --name app --superadmin did:plc:me --happyview-version 3.0.0-alpha.12 --interpreter typescript --interpreter lua --library http-lib",
     "reason": "the tsconfig.json create writes carries the @/* import alias, which the frozen Rust reference doesn't write",
-    "pr": "happyproto/cli#53",
+    "pr": "happyproto/cli#54",
     "ts_sha256": "b532bfd6a28b6cb19e1378a04386e854d187796fcee46cf4a81a2bcf84ce7d38"
   },
   {
     "case": "@mock HPY_REGISTRY_URL=$MOCK/hvreg HPY_HAPPYVIEW_DOWNLOAD=$MOCK/dl HPY_GITHUB_API=$MOCK/gh @project=basic HPY_HV_URL=$MOCK/pv3 HPY_HV_API_KEY=hv_0123456789abcdef0123456789abcdef -- hv pull proj --diff",
     "reason": "the tsconfig.json pull writes carries the @/* import alias, which the frozen Rust reference doesn't write",
-    "pr": "happyproto/cli#PR",
+    "pr": "happyproto/cli#54",
     "ts_sha256": "f1fb3280cf36ce91a0c11754d7d6919dee75927a319cbd2ce6f18397d16d6af4"
   }
 ]
