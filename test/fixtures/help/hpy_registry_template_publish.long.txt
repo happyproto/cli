@@ -7,8 +7,9 @@ Options:
       --track <TRACK>                The channel to move to this version: latest, beta or alpha
                                      (default: latest for a stable version, else the prerelease's
                                      name)
-      --happyview-version <VERSION>  HappyView version whose `template pack` packs the template
-                                     (default: the newest with a binary for this machine)
+      --happyview-version <VERSION>  HappyView version whose `template pack` packs the template,
+                                     within template.toml's happyview requirement (default: the
+                                     newest such release with a binary for this machine)
       --plugin <DIR>                 A plugin directory the template's scripts need to build;
                                      repeatable
       --dry-run                      Validate and print what would be published without publishing

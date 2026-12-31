@@ -199,7 +199,7 @@ export function buildCli(_version: string, sink: (i: Invocation) => void): Comma
     )
     .option(
       "--happyview-version <VERSION>",
-      "HappyView version whose `template pack` packs the template (default: the newest with a binary for this machine).",
+      "HappyView version whose `template pack` packs the template, within template.toml's happyview requirement (default: the newest such release with a binary for this machine).",
     )
     .option(
       "--plugin <DIR>",

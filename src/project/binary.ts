@@ -8,7 +8,7 @@ import { xz } from "@napi-rs/lzma";
 import { DECODE_ERROR, type RequestOptions, request, statusText } from "../atproto/http.ts";
 import { Failure } from "../core/failure.ts";
 import { toIoError } from "../core/io.ts";
-import { Version } from "../core/semver.ts";
+import { Version, type VersionReq } from "../core/semver.ts";
 import { array, bool, fromStr, str, struct, withDefault } from "../core/serde-json.ts";
 import { binaryPath, installFile, isFile, withFileName } from "./cache.ts";
 
@@ -431,12 +431,13 @@ export function nextPage(link: string): string | undefined {
  * stable one does. Releases from before HappyView shipped native binaries carry none, so they
  * never qualify. A host HappyView has no build for still pins a version for a project it only
  * deploys, so its releases are judged by the Linux build. Every page is read, because a stable
- * release can sit behind a long run of prereleases.
+ * release can sit behind a long run of prereleases. With `wanted`, only releases it matches count.
  */
 export async function latestVersion(
   http: HttpClient,
   src: ReleaseSource,
   target: string,
+  wanted?: VersionReq,
 ): Promise<string> {
   const judged = runsLocally(target) ? target : "x86_64-unknown-linux-musl";
   const asset = assetName(judged);
@@ -477,7 +478,8 @@ export async function latestVersion(
     for (const r of releases) {
       if (r.draft || !r.assets.some((a) => a.name === asset)) continue;
       try {
-        shipped.push(Version.parse(r.tag_name.replace(/^v+/, "")));
+        const v = Version.parse(r.tag_name.replace(/^v+/, ""));
+        if (wanted === undefined || wanted.matches(v)) shipped.push(v);
       } catch {}
     }
   }
@@ -487,7 +489,12 @@ export async function latestVersion(
       undefined,
     );
   const best = max(shipped.filter((v) => v.pre.isEmpty())) ?? max(shipped);
-  if (best === undefined) throw Failure.runtime(`no HappyView release ships ${asset} yet`);
+  if (best === undefined)
+    throw Failure.runtime(
+      wanted === undefined
+        ? `no HappyView release ships ${asset} yet`
+        : `no HappyView release matching ${wanted} ships ${asset}`,
+    );
   return best.toString();
 }
 
