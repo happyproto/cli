@@ -1,3 +1,22 @@
+# [1.0.0-alpha.42](https://github.com/happyproto/cli/compare/v1.0.0-alpha.41...v1.0.0-alpha.42) (2026-12-31)
+
+
+### Bug Fixes
+
+* **hv:** run happyview without hpy's own HPY_ variables ([12c4596](https://github.com/happyproto/cli/commit/12c4596e5dd1a18f9545378b622d8e2505cfa24e))
+* **registry:** ask only for the collections a template publish writes ([c38276a](https://github.com/happyproto/cli/commit/c38276a85d5155d781152ce5d1b06f4b100cb19d))
+* **registry:** read happyview's refusal from stderr when packing a template ([eddfab9](https://github.com/happyproto/cli/commit/eddfab955c2fcc31d0eb903622d14f73fbc4f382))
+* **registry:** read template projects, and refuse one where a plugin is expected ([3ccc989](https://github.com/happyproto/cli/commit/3ccc989627b29c4c3e1eedab3ff2082698d0f871))
+* **registry:** recognize an older happyview's refusal of template pack's --out ([dba31b0](https://github.com/happyproto/cli/commit/dba31b0c4798e5d54c42a74f7a6b53e7737e01d4))
+* **registry:** run pack with a minimal environment and check its exit and output ([033d108](https://github.com/happyproto/cli/commit/033d10810f3e342e74b1a6171f846cc1f4c78946))
+
+
+### Features
+
+* **hv:** add hpy hv template to add, upgrade, remove, and list templates ([a2716cb](https://github.com/happyproto/cli/commit/a2716cb6dcfb2eada58529bfe518ceee4726f88b))
+* **registry:** add hpy registry template publish ([7a8ae76](https://github.com/happyproto/cli/commit/7a8ae76e5cad2b4a39e0eba3e57293462cda1528))
+* **registry:** pack a template with a HappyView inside its happyview requirement ([ec08ec4](https://github.com/happyproto/cli/commit/ec08ec41592e96b466804cfa8a30177ba2d58bc5))
+
 # [1.0.0-alpha.41](https://github.com/happyproto/cli/compare/v1.0.0-alpha.40...v1.0.0-alpha.41) (2026-12-31)
 
 
