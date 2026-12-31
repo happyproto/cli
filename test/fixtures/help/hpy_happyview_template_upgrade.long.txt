@@ -1,0 +1,23 @@
+Move an installed template to a new version of its package, keeping your edits
+
+Usage: hpy happyview template upgrade [OPTIONS] <PACKAGE>
+
+Arguments:
+  <PACKAGE>  The template's .tar.gz: a path, or a URL (only a URL with --url)
+
+Options:
+      --json             Print the result as JSON on stdout
+      --sha256 <HASH>    Refuse the package unless its sha256 is this
+      --url <URL>        Change this instance's deployed project instead of the project on disk
+      --backfill <NSID>  With --url, backfill this collection from the network; repeatable
+      --no-input         Never prompt; fail when a value is missing. Irreversible actions still need
+                         --yes. Implied without a terminal
+  -C <DIR>               Run as if started in DIR
+      --accept-breaking  With --url, go ahead when a lexicon change breaks records the instance
+                         stores
+  -y, --yes              Do not ask for confirmation
+      --keep <PATH>      Where PATH conflicts, keep the project's file, which the template stops
+                         tracking; repeatable
+      --replace <PATH>   Where PATH conflicts, take the template's file; repeatable
+      --remove <PATH>    Where PATH conflicts, delete the file; repeatable
+  -h, --help             Print help
