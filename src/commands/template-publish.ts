@@ -189,7 +189,7 @@ export function binaryPacker(binary: string, plugins: readonly string[]): Packer
       maxBuffer: 64 * 1024 * 1024,
     });
     if (r.error) throw Failure.runtime(`could not run ${binary}: ${ioErrorText(r.error)}`);
-    if (r.stderr.includes("unknown template subcommand 'pack'")) {
+    if (/unknown (template subcommand 'pack'|option '[^']*' for template pack)/.test(r.stderr)) {
       throw Failure.usage(
         "this HappyView has no `template pack`; pass --happyview-version with a release that does",
       );

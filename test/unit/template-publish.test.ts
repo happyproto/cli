@@ -314,10 +314,12 @@ it.skipIf(process.platform === "win32")(
   },
 );
 
-it.skipIf(process.platform === "win32")(
-  "a_happyview_without_pack_says_which_flag_to_use",
-  async () => {
-    const bin = fakeHappyView(`echo "unknown template subcommand 'pack'" >&2\nexit 2`);
+it
+  .skipIf(process.platform === "win32")
+  .each(["unknown template subcommand 'pack'", "unknown option '--out' for template pack"])(
+  "a_happyview_without_pack_says_which_flag_to_use: %s",
+  async (refusal) => {
+    const bin = fakeHappyView(`echo "${refusal}" >&2\nexit 2`);
     const err = await failure(binaryPacker(bin, [])("pkg", "out"));
     expect(err.message).toContain("--happyview-version");
   },
