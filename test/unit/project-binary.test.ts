@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { Failure } from "../../src/core/failure.ts";
+import { VersionReq } from "../../src/core/semver.ts";
 import {
   assetName,
   BINARY_NAME,
@@ -295,6 +296,24 @@ it("latest_skips_drafts_and_releases_without_a_binary", async () => {
     { tag_name: "v2.9.0", draft: false, assets: [] },
   ];
   expect(await latest(withStable)).toBe("3.0.0");
+});
+
+it("latest_keeps_to_the_requirement_given", async () => {
+  const asset = assetName(LINUX);
+  const releases = [
+    { tag_name: "v4.0.0", draft: false, assets: [{ name: asset }] },
+    { tag_name: "v3.1.0-beta.2", draft: false, assets: [{ name: asset }] },
+    { tag_name: "v3.0.0", draft: false, assets: [{ name: asset }] },
+  ];
+  const latest = async (wanted: string) => {
+    const server = await start();
+    server.given("GET", "/repos/o/happyview/releases", { json: releases });
+    return latestVersion(httpClient(), source(server), LINUX, VersionReq.parse(wanted));
+  };
+  expect(await latest(">=3.0.0, <4.0.0")).toBe("3.0.0");
+  expect(await latest(">=3.1.0-beta.1, <4.0.0")).toBe("3.1.0-beta.2");
+  const err = await latest(">=5.0.0").catch((e: Failure) => e);
+  expect((err as Failure).message).toBe(`no HappyView release matching >=5.0.0 ships ${asset}`);
 });
 
 it("latest_reads_every_page_of_releases", async () => {
