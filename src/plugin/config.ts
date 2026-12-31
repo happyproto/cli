@@ -61,6 +61,8 @@ export interface ProjectConfig {
   keywords: string[];
   authors: Author[];
   security: Contact[];
+  /** What a template is for, such as `publishing`; a template's only. */
+  kind?: string | undefined;
 }
 
 /** A long-form section: a path to a Markdown file relative to `hpy.toml`, or the text inline. */
@@ -122,6 +124,7 @@ export const PROJECT_CONFIG: Decoder<ProjectConfig> = struct("ProjectConfig", {
   keywords: withDefault(array(str), () => []),
   authors: withDefault(array(AUTHOR), () => []),
   security: withDefault(array(CONTACT), () => []),
+  kind: opt(str),
 });
 const SECTION_SOURCE = untagged<SectionSource>("SectionSource", [
   str,
@@ -174,6 +177,7 @@ export const encProjectConfig: Encoder<ProjectConfig> = encStruct<ProjectConfig>
   keywords: { enc: encArray(encStr), skipIf: isEmpty },
   authors: { enc: encArray(encAuthor), skipIf: isEmpty },
   security: { enc: encArray(encContact), skipIf: isEmpty },
+  kind: { enc: encOption(encStr), skipIf: isNone },
 });
 
 // --- HpyToml ---

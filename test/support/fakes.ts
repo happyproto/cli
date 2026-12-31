@@ -256,9 +256,15 @@ export class FakeRegistry implements Registry {
     if (validateOnly) return null;
     const name = asStr(input.name) ?? "";
     const created = this.project === null;
-    const project = at(input, "project");
+    const template = at(input, "template");
+    const project = template ?? at(input, "project");
     const publication = at(input, "publication");
-    const view = projectView(DID, name, asStr(at(project, "pluginType")) ?? "");
+    const view: ProjectView = projectView(DID, name, asStr(at(project, "pluginType")) ?? "");
+    if (template !== undefined) {
+      view.type = "template";
+      view.pluginType = undefined;
+      view.kind = asStr(at(template, "kind"));
+    }
     view.publication.name = asStr(at(publication, "name")) ?? "";
     view.publication.description = asStr(at(publication, "description"));
     view.publication.icon = asStr(at(at(at(publication, "icon"), "ref"), "$link"));
@@ -299,12 +305,12 @@ export class FakeRegistry implements Registry {
     // A version already written with this artifact is finished again rather than refused, as
     // the gateway does.
     const existing = this.versions.get(version);
+    const artifact = (input.template ?? input.artifact) as Json;
     const finished =
       existing !== undefined &&
-      JSON.stringify(sortKeys(existing.artifact)) ===
-        JSON.stringify(sortKeys(input.artifact as Json));
+      JSON.stringify(sortKeys(existing.artifact)) === JSON.stringify(sortKeys(artifact));
     const resumed = finished || this.halfWritten.includes(version);
-    const view = versionView(DID, name, version, structuredClone(input.artifact as Json));
+    const view = versionView(DID, name, version, structuredClone(artifact));
     view.availability = "pending" satisfies Availability;
     const out: PublishOut = {
       resumed,

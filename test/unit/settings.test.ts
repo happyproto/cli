@@ -25,7 +25,7 @@ it("defaults", () => {
   expect(s.credentialStore).toBe("auto");
   expect(s.oauthScope).toBe(DEFAULT_SCOPE);
   expect(DEFAULT_SCOPE).toBe(
-    "atproto repo:software.release.project repo:software.release.manifest repo:software.release.version repo:software.release.channel repo:software.release.status repo:at.happyproto.registry.project repo:site.standard.publication repo:site.standard.document blob:application/wasm blob:application/json blob:image/*",
+    "atproto repo:software.release.project repo:software.release.manifest repo:software.release.version repo:software.release.channel repo:software.release.status repo:at.happyproto.registry.project repo:at.happyproto.registry.template repo:site.standard.publication repo:site.standard.document blob:application/wasm blob:application/json blob:application/gzip blob:image/*",
   );
   expect(credentialsFile(s)).toBe(join("/c", "credentials.json"));
 });
