@@ -132,7 +132,11 @@ export function versionView(
 }
 
 /** A project as the registry indexes it. */
-export function projectView(did: string, name: string, pluginType: string): ProjectView {
+export function projectView(
+  did: string,
+  name: string,
+  pluginType: string,
+): ProjectView & { pluginType: string } {
   return {
     uri: projectUri(did, name),
     cid: "bafyproject",
@@ -148,6 +152,7 @@ export function projectView(did: string, name: string, pluginType: string): Proj
       url: `https://happyproto.at/plugins/${did}/${name}`,
       icon: undefined,
     },
+    type: "plugin",
     pluginType,
     keywords: [],
     authors: [],

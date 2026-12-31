@@ -49,7 +49,14 @@ import {
   requiresKeyProblem,
   versionProblem,
 } from "../plugin/validate.ts";
-import { currentIcon, exitStatusText, linkOf, loadToml, manifestOk } from "./profile.ts";
+import {
+  currentIcon,
+  exitStatusText,
+  linkOf,
+  loadToml,
+  manifestOk,
+  pluginView,
+} from "./profile.ts";
 
 export interface PrepareOptions {
   wasm?: string | undefined;
@@ -514,7 +521,8 @@ export async function execute(
   if (p.icon !== undefined) mimes.push(p.icon.mime);
   checkGrant(repo, mimes, p.name, p.version);
   await checkUploadLimit(repo, p.icon === undefined ? p.blobs : [...p.blobs, p.icon]);
-  const project = await call(registry.getProject(did, p.name));
+  const found = await call(registry.getProject(did, p.name));
+  const project = found === null ? null : pluginView(found);
   let put: ProjectDetails | undefined;
   if (project === null) {
     if ("err" in p.details) {

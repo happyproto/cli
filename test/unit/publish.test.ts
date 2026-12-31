@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { DEFAULT_SCOPE } from "../../src/atproto/settings.ts";
-import { applyEdit, editableFromView } from "../../src/commands/profile.ts";
+import { applyEdit, editableFromView, pluginView } from "../../src/commands/profile.ts";
 import {
   differs,
   execute,
@@ -339,7 +339,7 @@ it("an_edit_survives_the_next_publish", async () => {
   await run(first, repo, reg, false);
   mirrorPublication(repo, reg);
   (reg.project as NonNullable<typeof reg.project>).sidecar.cid = "bafysidecar";
-  const view = structuredClone(reg.project as NonNullable<typeof reg.project>);
+  const view = pluginView(structuredClone(reg.project as NonNullable<typeof reg.project>));
   const edited = editableFromView(view);
   edited.display_name = "Edited";
   edited.keywords.push("new");
@@ -553,6 +553,15 @@ it("no_project_anywhere_points_at_init", async () => {
   const p = prepare(dir, opts(), noBuild);
   const err = await failure(run(p, new FakeRepo(), new FakeRegistry(), false));
   expect(err.message).toContain("hpy registry plugin init");
+});
+
+it("a_template_of_the_same_name_is_refused_before_anything_is_sent", async () => {
+  const [, p] = prepared("1.0.0");
+  const reg = new FakeRegistry();
+  reg.project = { ...projectView(DID, p.name, "library"), type: "template", pluginType: undefined };
+  const err = await failure(run(p, new FakeRepo(), reg, false));
+  expect(err.message).toContain(`\`${p.name}\` is a template in the registry, not a plugin`);
+  expect(reg.calls).toEqual([]);
 });
 
 it("a_registered_project_needs_no_project_table", async () => {
