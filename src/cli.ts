@@ -447,5 +447,83 @@ export function buildCli(_version: string, sink: (i: Invocation) => void): Comma
       "Where a file was changed both here and on the instance, take the instance's version.",
     );
 
+  const template = group(
+    hv,
+    "template",
+    "Install and manage templates: packaged lexicons, scripts, and settings for one kind of app.",
+  );
+  const thereOpt = () =>
+    new Option(
+      "--url <URL>",
+      "Change this instance's deployed project instead of the project on disk.",
+    );
+  const resolveOpts = (c: Command, flags: readonly ("keep" | "replace" | "remove")[]) => {
+    const about = {
+      keep: "Where PATH conflicts, keep the project's file, which the template stops tracking; repeatable.",
+      replace: "Where PATH conflicts, take the template's file; repeatable.",
+      remove: "Where PATH conflicts, delete the file; repeatable.",
+    };
+    for (const f of flags) c.option(`--${f} <PATH>`, about[f], collect, []);
+    return c;
+  };
+  const installOpts = (c: Command) =>
+    c
+      .argument("<PACKAGE>", "The template's .tar.gz: a path, or a URL (only a URL with --url).")
+      .option("--sha256 <HASH>", "Refuse the package unless its sha256 is this.")
+      .addOption(thereOpt())
+      .option(
+        "--backfill <NSID>",
+        "With --url, backfill this collection from the network; repeatable.",
+        collect,
+        [],
+      )
+      .option(
+        "--accept-breaking",
+        "With --url, go ahead when a lexicon change breaks records the instance stores.",
+      )
+      .addOption(yes());
+  resolveOpts(
+    installOpts(
+      leaf(
+        template,
+        "add",
+        "Install a template, then add the interpreters and libraries it needs.",
+        "hv.template.add",
+        sink,
+      ),
+    ),
+    ["keep", "replace"],
+  );
+  resolveOpts(
+    installOpts(
+      leaf(
+        template,
+        "upgrade",
+        "Move an installed template to a new version of its package, keeping your edits.",
+        "hv.template.upgrade",
+        sink,
+      ),
+    ),
+    ["keep", "replace", "remove"],
+  );
+  resolveOpts(
+    leaf(
+      template,
+      "remove",
+      "Remove a template and the files it installed.",
+      "hv.template.remove",
+      sink,
+    )
+      .argument("<ID>", "The template's id, as `hpy hv template list` shows it.")
+      .option("--keep-files", "Keep every file, which the template stops tracking.")
+      .addOption(thereOpt())
+      .addOption(yes()),
+    ["keep", "remove"],
+  );
+  leaf(template, "list", "List the installed templates.", "hv.template.list", sink).option(
+    "--url <URL>",
+    "List the templates deployed to this instance instead.",
+  );
+
   return hpy;
 }

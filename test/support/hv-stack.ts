@@ -21,8 +21,9 @@ export const VERSION = "3.0.0-alpha.12";
  * every SIGTERM, SIGHUP, SIGINT and SIGQUIT, one line each, and runs on until `$HV_LOG.quit`
  * exists, so a second copy of a signal is recorded too; it then exits 7 if a SIGTERM came and
  * 0 otherwise. Waiting on a background `sleep` lets a trap run as its signal arrives. With
- * `HV_MODE=die` a signal ends it. Otherwise it exits with `HV_EXIT`. `HV_SAY` is printed to
- * stdout and stderr first (for the parity harness, which compares what passes through).
+ * `HV_MODE=die` a signal ends it. Otherwise it runs `HV_THEN` as a shell command, standing in for
+ * what the real binary writes, and exits with `HV_EXIT`. `HV_SAY` is printed to stdout and stderr
+ * first (for the parity harness, which compares what passes through).
  */
 export const FAKE_HAPPYVIEW = `#!/bin/sh
 echo "$*" >> "$HV_LOG"
@@ -51,6 +52,9 @@ if [ "$HV_MODE" = signals ]; then
 fi
 if [ "$HV_MODE" = die ]; then
   kill -KILL $$
+fi
+if [ -n "$HV_THEN" ]; then
+  sh -c "$HV_THEN"
 fi
 exit "\${HV_EXIT:-0}"
 `;

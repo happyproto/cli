@@ -22,6 +22,8 @@ Commands:
   pull      Build a project from what an instance serves: its lexicons, scripts, plugins and
             settings
   sync      Bring changes made on the instance since the last deploy into the project
+  template  Install and manage templates: packaged lexicons, scripts, and settings for one kind of
+            app
   help      Print this message or the help of the given subcommand(s)
 
 Options:
