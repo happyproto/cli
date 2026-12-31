@@ -1,3 +1,10 @@
+# [1.0.0-alpha.41](https://github.com/happyproto/cli/compare/v1.0.0-alpha.40...v1.0.0-alpha.41) (2026-12-31)
+
+
+### Features
+
+* **editor:** map @/* to src/* in the tsconfig.json and jsconfig.json hpy writes ([54c304e](https://github.com/happyproto/cli/commit/54c304ee49e12ccc8d1f2a2b65ad32beea9851c6))
+
 # [1.0.0-alpha.40](https://github.com/happyproto/cli/compare/v1.0.0-alpha.39...v1.0.0-alpha.40) (2026-12-31)
 
 
