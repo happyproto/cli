@@ -10,7 +10,8 @@ Options:
       --superadmin <DID>             The superadmin's DID (default: the account `hpy registry login`
                                      holds)
   -C <DIR>                           Run as if started in DIR
-      --interpreter <LANGUAGE>       Interpreter language id; repeatable (default: lua)
+      --interpreter <LANGUAGE>       Interpreter language id; repeatable (default: typescript if the
+                                     registry has it, otherwise lua)
       --library <LIBRARY>            Library namespace or project name; repeatable
       --project <AT-URI>             The registry project to use for the interpreter or library it
                                      answers to, when several do; repeatable

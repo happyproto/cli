@@ -64,10 +64,16 @@ function checkVersion(s: string): string | null {
   }
 }
 
-/** Lua first, since it is preselected and its handler is the starter's, then the rest in name order. */
+/** TypeScript when the registry has it, otherwise Lua. */
+export function preselectedLanguage(found: readonly string[]): string {
+  return found.includes("typescript") ? "typescript" : "lua";
+}
+
+/** The preselected language first, since its handler is the starter's, then the rest in name order. */
 export function orderLanguages(found: readonly string[]): string[] {
-  const rest = [...new Set(found.filter((l) => l !== "lua"))].sort(compareKeys);
-  return [...(found.includes("lua") ? ["lua"] : []), ...rest];
+  const first = preselectedLanguage(found);
+  const rest = [...new Set(found.filter((l) => l !== first))].sort(compareKeys);
+  return [...(found.includes(first) ? [first] : []), ...rest];
 }
 
 /** A `BTreeMap<(PluginKind, String), String>` key. */
@@ -232,7 +238,7 @@ export async function run(ctx: Ctx, args: Args): Promise<void> {
     "Interpreters:",
     (args.interpreter as string[] | undefined) ?? [],
     languages,
-    ["lua"],
+    [preselectedLanguage(languages)],
   );
   if (interpreters.length === 0)
     throw Failure.usage("choose at least one interpreter: without one, no script can run");
