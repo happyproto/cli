@@ -1,3 +1,10 @@
+# [1.0.0-alpha.40](https://github.com/happyproto/cli/compare/v1.0.0-alpha.39...v1.0.0-alpha.40) (2026-12-31)
+
+
+### Features
+
+* **create:** preselect TypeScript when the registry has it ([db0f3af](https://github.com/happyproto/cli/commit/db0f3af1b60621183b5d7b4887408479fe1f4697))
+
 # [1.0.0-alpha.39](https://github.com/happyproto/cli/compare/v1.0.0-alpha.38...v1.0.0-alpha.39) (2026-12-30)
 
 
