@@ -149,5 +149,45 @@
   "hpy registry plugin show": ["--json", "--name", "--no-input", "-C", "--help"],
   "hpy registry plugin status": ["--json", "--name", "--no-input", "-C", "--help"],
   "hpy registry whoami": ["--json", "--no-input", "-C", "--help"],
-  "hpy update": ["--json", "--no-input", "-C", "--help"]
+  "hpy update": ["--json", "--no-input", "-C", "--help"],
+  "hpy happyview template": ["--json", "--no-input", "-C", "--help"],
+  "hpy happyview template add": [
+    "--json",
+    "--sha256",
+    "--url",
+    "--backfill",
+    "--no-input",
+    "-C",
+    "--accept-breaking",
+    "--yes",
+    "--keep",
+    "--replace",
+    "--help"
+  ],
+  "hpy happyview template upgrade": [
+    "--json",
+    "--sha256",
+    "--url",
+    "--backfill",
+    "--no-input",
+    "-C",
+    "--accept-breaking",
+    "--yes",
+    "--keep",
+    "--replace",
+    "--remove",
+    "--help"
+  ],
+  "hpy happyview template remove": [
+    "--json",
+    "--keep-files",
+    "--url",
+    "--no-input",
+    "-C",
+    "--yes",
+    "--keep",
+    "--remove",
+    "--help"
+  ],
+  "hpy happyview template list": ["--json", "--url", "--no-input", "-C", "--help"]
 }

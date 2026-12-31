@@ -1,0 +1,19 @@
+Remove a template and the files it installed
+
+Usage: hpy happyview template remove [OPTIONS] <ID>
+
+Arguments:
+  <ID>  The template's id, as `hpy hv template list` shows it
+
+Options:
+      --json           Print the result as JSON on stdout
+      --keep-files     Keep every file, which the template stops tracking
+      --url <URL>      Change this instance's deployed project instead of the project on disk
+      --no-input       Never prompt; fail when a value is missing. Irreversible actions still need
+                       --yes. Implied without a terminal
+  -C <DIR>             Run as if started in DIR
+  -y, --yes            Do not ask for confirmation
+      --keep <PATH>    Where PATH conflicts, keep the project's file, which the template stops
+                       tracking; repeatable
+      --remove <PATH>  Where PATH conflicts, delete the file; repeatable
+  -h, --help           Print help

@@ -21,6 +21,18 @@ import {
 import type { Credential } from "./credential.ts";
 import { AtprotoError } from "./error.ts";
 import { nodeJson, request, statusText, transportError } from "./http.ts";
+import {
+  INSTALLED_LIST,
+  type InstalledTemplate,
+  TEMPLATE_INSTALLED,
+  TEMPLATE_PREVIEW,
+  TEMPLATE_REMOVED,
+  type TemplateInstall,
+  type TemplateInstalled,
+  type TemplatePreview,
+  type TemplateRemoval,
+  type TemplateRemoved,
+} from "./templates.ts";
 
 /** instance.rs `KEY_VAR`, repeated here so admin.ts does not import instance.ts. */
 const KEY_VAR = "HPY_HV_API_KEY";
@@ -718,6 +730,43 @@ export class Admin {
   /** Uninstalls a plugin; refused while others depend on it. */
   async remove(id: string): Promise<void> {
     await this.#send(`removing ${id}`, "DELETE", `/plugins/${segment(id)}`);
+  }
+
+  // admin/templates.rs.
+
+  /** The templates the deployed project records as installed. */
+  async templates(): Promise<InstalledTemplate[]> {
+    const out = await this.#sendNode("listing templates", "GET", "/templates");
+    return this.#decode(out, INSTALLED_LIST, "listed its templates unreadably");
+  }
+
+  /** What installing or upgrading the package at `url` would do. */
+  async previewTemplate(url: string, sha256: string | undefined): Promise<TemplatePreview> {
+    const body: { [k: string]: Json } = { url };
+    if (sha256 !== undefined) body.sha256 = sha256;
+    const out = await this.#sendNode(`previewing ${url}`, "POST", "/templates/preview", body);
+    return this.#decode(out, TEMPLATE_PREVIEW, "previewed the template unreadably");
+  }
+
+  /** Installs or upgrades a template as its preview showed it. */
+  async installTemplate(install: TemplateInstall): Promise<TemplateInstalled> {
+    const out = await this.#sendNode(`installing ${install.url}`, "POST", "/templates", install);
+    return this.#decode(out, TEMPLATE_INSTALLED, "answered the template install unreadably");
+  }
+
+  /** Removes an installed template, or with `dryRun` says what removing it would do. */
+  async removeTemplate(
+    id: string,
+    removal: TemplateRemoval,
+    dryRun: boolean,
+  ): Promise<TemplateRemoved> {
+    const out = await this.#sendNode(
+      dryRun ? `checking the removal of ${id}` : `removing ${id}`,
+      "DELETE",
+      `/templates/${segment(id)}?dry_run=${dryRun}`,
+      removal,
+    );
+    return this.#decode(out, TEMPLATE_REMOVED, `answered the removal of ${id} unreadably`);
   }
 
   // admin/script_variables.rs. A variable's value is a secret: it goes out in the body of the
