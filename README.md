@@ -222,6 +222,7 @@ hpy registry plugin init --no-input \
 | `hpy registry plugin publish` | Publishes a new version. `--track latest\|beta\|alpha` picks the channel it moves (default: `latest` for a stable version, else the prerelease's name, `beta` or `alpha`); `--promote <from>` republishes an existing version's build as `--version` instead of building; `--dry-run` prints what would be published; `--wait` polls until the version is available; `--version` overrides the version; `--wasm` points at the module. |
 | `hpy registry plugin status [version]` | Lists versions from your repo and from the registry, with each one's availability and lifecycle state. |
 | `hpy registry plugin lifecycle <version> <event>` | Records a lifecycle event for a version: `endOfDevelopment`, `endOfSupport`, `supersededBy` (with `--superseded-by <version>`), `endOfDistribution` or `endOfLife`, with an optional `--kind` and `--reason`. `--project <event>` records it for the whole project. `--withdraw <status at-uri>` withdraws one recorded in error. A version at `endOfDistribution` or `endOfLife` is no longer offered for install. |
+| `hpy registry template publish` | Publishes a new version of the template in the current directory (see [Publishing a template](#publishing-a-template)). `--track`, `--dry-run`, `--wait` and `--yes` work as they do for a plugin; `--version` must match `template.toml`; `--happyview-version` picks the HappyView that packs it (by default the newest release within `template.toml`'s `happyview` requirement, and never one outside it); `--plugin <dir>` names a plugin directory its scripts need to build. |
 | `hpy update` | Updates `hpy` to the newest release on your channel (see [Updates](#updates)). |
 | `hpy channel [stable\|beta\|alpha]` | Shows your release channel, or switches to another. `--yes` skips the confirmation. |
 
@@ -476,6 +477,47 @@ If `[build] wasm` and `--wasm` are both absent, `hpy` uses the manifest's
 which also works in a workspace with a shared `target/`. If it finds more than
 one candidate, it lists them and asks you to choose with `--wasm`.
 
+## Publishing a template
+
+`hpy registry template publish` runs HappyView's `happyview template pack` on
+the directory. HappyView checks and builds the template (with the plugin
+directories you pass as `--plugin`), writes its tar.gz, and lists what it holds:
+its lexicons, network lexicons, scripts, variables, client scopes and plugin
+requirements. That list is what the release says about the template, so it is
+always what HappyView itself reads. The id, version, license and HappyView
+requirement come from `template.toml`.
+
+An `hpy.toml` beside `template.toml` holds what the registry needs on top of
+that. HappyView leaves it out of the package. Its `[project]` takes the same
+fields as a plugin's (`name` must be the template's id, if given), plus `kind`:
+
+```toml
+[project]
+display_name = "Bookmarks"          # default: template.toml name
+description = "Save and list links."
+kind = "social"                     # publishing, events, feeds, releases, social, …
+keywords = ["bookmarks"]
+authors = [{ name = "Ada" }]
+security = [{ email = "security@example.com" }]
+
+[release]
+changelog = "CHANGELOG.md"
+
+[release.sections]                  # default description: README.md
+installation = { text = "Install it from Integrations > Templates." }
+
+[release.artifacts]
+screenshots = [{ path = "assets/shot1.png", alt = "…" }]
+```
+
+`[release] license`, `[release.requires]` and a banner are refused, since
+`template.toml` already says the first two and a template has no banner.
+
+Signing in for templates needs the `repo:at.happyproto.registry.template` and
+`blob:application/gzip` scopes, which the default scope includes. A session
+created before them can't publish a template: sign in again (or export a new CI
+credential).
+
 ## Publishing from CI
 
 CI can't open a browser, so you sign in once for it:
@@ -562,7 +604,7 @@ The daily check is skipped in CI, when there's no terminal, and when
 | `registry.url` | `HPY_REGISTRY_URL` | `https://api.happyproto.at` |
 | `registry.client_key` | `HPY_CLIENT_KEY` | `hpy`'s API client on `api.happyproto.at` |
 | `oauth.client_id` | `HPY_OAUTH_CLIENT_ID` | `https://happyproto.at/oauth/hpy/client-metadata.json` |
-| `oauth.scope` | `HPY_OAUTH_SCOPE` | `atproto repo:software.release.project repo:software.release.manifest repo:software.release.version repo:software.release.channel repo:software.release.status repo:at.happyproto.registry.project repo:site.standard.publication repo:site.standard.document blob:application/wasm blob:application/json blob:image/*` |
+| `oauth.scope` | `HPY_OAUTH_SCOPE` | `atproto repo:software.release.project repo:software.release.manifest repo:software.release.version repo:software.release.channel repo:software.release.status repo:at.happyproto.registry.project repo:at.happyproto.registry.template repo:site.standard.publication repo:site.standard.document blob:application/wasm blob:application/json blob:application/gzip blob:image/*` |
 | `oauth.redirect` | `HPY_OAUTH_REDIRECT` | `https://happyproto.at/oauth/hpy/callback` (the relay); or `loopback` |
 | `oauth.client_auth` | `HPY_OAUTH_CLIENT_AUTH` | `assertion` (confidential, signed by HappyView); or `none` (public) |
 | `credentials.store` | `HPY_CREDENTIAL_STORE` | `auto` (the OS keychain, falling back to the file); also `keychain` or `file` |

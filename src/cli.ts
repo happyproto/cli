@@ -180,6 +180,36 @@ export function buildCli(_version: string, sink: (i: Invocation) => void): Comma
     .option("--no-build", "Skip hpy.toml [build] command.")
     .option("--wait", "Wait until the registry has copied the version's blobs.")
     .addOption(yes());
+  const registryTemplate = group(
+    registry,
+    "template",
+    "Publish HappyView templates to the registry.",
+  );
+  leaf(
+    registryTemplate,
+    "publish",
+    "Publish the template in the current directory as a new version.",
+    "template.publish",
+    sink,
+  )
+    .option("--version <VERSION>", "Version to publish; must be template.toml's version.")
+    .option(
+      "--track <TRACK>",
+      "The channel to move to this version: latest, beta or alpha (default: latest for a stable version, else the prerelease's name).",
+    )
+    .option(
+      "--happyview-version <VERSION>",
+      "HappyView version whose `template pack` packs the template, within template.toml's happyview requirement (default: the newest such release with a binary for this machine).",
+    )
+    .option(
+      "--plugin <DIR>",
+      "A plugin directory the template's scripts need to build; repeatable.",
+      collect,
+      [],
+    )
+    .option("--dry-run", "Validate and print what would be published without publishing.")
+    .option("--wait", "Wait until the registry has copied the version's blobs.")
+    .addOption(yes());
   leaf(
     plugin,
     "status",

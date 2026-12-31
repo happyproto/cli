@@ -43,7 +43,7 @@ export interface PublicationInput {
   icon?: Json | undefined;
 }
 
-/** Everything `putProject` sends. */
+/** Everything `putProject` sends for a plugin. */
 export interface ProjectDetails {
   name: string;
   publication: PublicationInput;
@@ -52,6 +52,18 @@ export interface ProjectDetails {
   authors: Author[];
   security: Contact[];
 }
+
+/** Everything `putProject` sends for a template. */
+export interface TemplateDetails {
+  name: string;
+  publication: PublicationInput;
+  kind?: string | undefined;
+  keywords: string[];
+  authors: Author[];
+  security: Contact[];
+}
+
+export const MAX_KIND = 64;
 
 export function looksLikeUri(s: string): boolean {
   const i = s.indexOf(":");
@@ -64,6 +76,30 @@ const given = (f: string | undefined) => f !== undefined && f.trim() !== "";
 
 /** Everything the gateway would refuse, each located by its path in the `putProject` input. */
 export function projectProblems(d: ProjectDetails): Problem[] {
+  const out = sharedProblems(d, "project", "a plugin runs as native code in an operator's process");
+  if (!(PLUGIN_TYPES as readonly string[]).includes(d.pluginType))
+    out.push(
+      new Problem(
+        "project.pluginType",
+        `must be auth, library or interpreter (got ${debugStr(d.pluginType)})`,
+      ),
+    );
+  return out;
+}
+
+/** `projectProblems` for a template, located under `template`. */
+export function templateProblems(d: TemplateDetails): Problem[] {
+  const out = sharedProblems(d, "template", "a template's scripts run on an operator's instance");
+  if (d.kind !== undefined && Buffer.byteLength(d.kind) > MAX_KIND)
+    out.push(new Problem("template.kind", `is longer than ${MAX_KIND} characters`));
+  return out;
+}
+
+function sharedProblems(
+  d: TemplateDetails | ProjectDetails,
+  table: string,
+  securityWhy: string,
+): Problem[] {
   const out: Problem[] = [];
   if (!isProjectName(d.name))
     out.push(
@@ -94,19 +130,13 @@ export function projectProblems(d: ProjectDetails): Problem[] {
       : `is ${debugStr(mime)}; it must be an image`;
     if (p !== null) out.push(new Problem("publication.icon", p));
   }
-  if (!(PLUGIN_TYPES as readonly string[]).includes(d.pluginType))
-    out.push(
-      new Problem(
-        "project.pluginType",
-        `must be auth, library or interpreter (got ${debugStr(d.pluginType)})`,
-      ),
-    );
   if (d.keywords.length > MAX_KEYWORDS)
-    out.push(new Problem("project.keywords", `has more than ${MAX_KEYWORDS} keywords`));
-  for (const [i, k] of d.keywords.entries()) tooLong(out, `project.keywords[${i}]`, k, 32, 320);
-  if (d.authors.length === 0) out.push(new Problem("project.authors", "needs at least one author"));
+    out.push(new Problem(`${table}.keywords`, `has more than ${MAX_KEYWORDS} keywords`));
+  for (const [i, k] of d.keywords.entries()) tooLong(out, `${table}.keywords[${i}]`, k, 32, 320);
+  if (d.authors.length === 0)
+    out.push(new Problem(`${table}.authors`, "needs at least one author"));
   for (const [i, a] of d.authors.entries()) {
-    const path = `project.authors[${i}]`;
+    const path = `${table}.authors[${i}]`;
     if (a.name.trim() === "") out.push(new Problem(`${path}.name`, "is required"));
     else if (graphemes(a.name) > 128)
       out.push(new Problem(`${path}.name`, "is longer than 128 characters"));
@@ -114,14 +144,9 @@ export function projectProblems(d: ProjectDetails): Problem[] {
       out.push(new Problem(`${path}.url`, "is not a URI"));
   }
   if (d.security.length === 0)
-    out.push(
-      new Problem(
-        "project.security",
-        "needs at least one contact: a plugin runs as native code in an operator's process",
-      ),
-    );
+    out.push(new Problem(`${table}.security`, `needs at least one contact: ${securityWhy}`));
   for (const [i, c] of d.security.entries()) {
-    const path = `project.security[${i}]`;
+    const path = `${table}.security[${i}]`;
     if (!given(c.url) && !given(c.email)) out.push(new Problem(path, "needs a url or an email"));
     if (given(c.url) && !looksLikeUri(c.url as string))
       out.push(new Problem(`${path}.url`, "is not a URI"));
@@ -131,20 +156,36 @@ export function projectProblems(d: ProjectDetails): Problem[] {
 
 /** The `putProject` input, without `swapCid` or `validateOnly`, which depend on the call. Keys sorted, as a `Value`. */
 export function projectInput(d: ProjectDetails): Json {
+  const project = sidecarInput(d);
+  project.pluginType = d.pluginType;
+  return sortKeys({ name: d.name, publication: publicationInput(d), project });
+}
+
+/** `projectInput` for a template. */
+export function templateInput(d: TemplateDetails): Json {
+  const template = sidecarInput(d);
+  if (d.kind !== undefined) template.kind = d.kind;
+  return sortKeys({ name: d.name, publication: publicationInput(d), template });
+}
+
+function publicationInput(d: TemplateDetails | ProjectDetails): Record<string, Json> {
   const publication: Record<string, Json> = { name: d.publication.name };
   if (d.publication.description !== undefined) publication.description = d.publication.description;
   if (d.publication.icon !== undefined) publication.icon = d.publication.icon;
+  return publication;
+}
+
+function sidecarInput(d: TemplateDetails | ProjectDetails): Record<string, Json> {
   // Validation counts a blank url or email as absent, so none is sent.
   const keep = (f: string | undefined) => (given(f) ? f : undefined);
-  const project: Record<string, Json> = {
-    pluginType: d.pluginType,
+  const sidecar: Record<string, Json> = {
     authors: d.authors.map((a) =>
       authorJson({ name: a.name, url: keep(a.url), email: keep(a.email) }),
     ),
     security: d.security.map((c) => contactJson({ url: keep(c.url), email: keep(c.email) })),
   };
-  if (d.keywords.length > 0) project.keywords = d.keywords;
-  return sortKeys({ name: d.name, publication, project });
+  if (d.keywords.length > 0) sidecar.keywords = d.keywords;
+  return sidecar;
 }
 
 export function authorDisplay(a: Author): string {

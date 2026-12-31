@@ -419,7 +419,7 @@ export function editableToDetails(
 /** Rust's `{:<9}`: pads to 9 characters. */
 const padRight = (s: string, n: number) => s + " ".repeat(Math.max(0, n - [...s].length));
 
-function summary(view: ProjectView): string {
+function summary(view: PluginProjectView): string {
   const lines = [`${view.publication.name} (${view.name})`];
   if (view.publication.description !== undefined) lines.push(view.publication.description);
   lines.push(`type:     ${view.pluginType}`);
@@ -445,7 +445,7 @@ function summary(view: ProjectView): string {
 interface Fetched {
   name: string;
   session: Awaited<ReturnType<Ctx["session"]>>;
-  view: ProjectView;
+  view: PluginProjectView;
 }
 
 async function fetch(ctx: Ctx, nameFlag: string | undefined): Promise<Fetched> {
@@ -462,7 +462,7 @@ async function fetch(ctx: Ctx, nameFlag: string | undefined): Promise<Fetched> {
       `the registry has no \`${name}\` project of yours; run \`hpy registry plugin init\``,
     );
   }
-  return { name, session, view };
+  return { name, session, view: pluginView(view) };
 }
 
 export async function show(ctx: Ctx, args: Args): Promise<void> {
@@ -544,8 +544,22 @@ function runEditor(path: string): void {
   }
 }
 
+export type PluginProjectView = ProjectView & { pluginType: string };
+
+/** A plugin project's view, which names its plugin type; a template is refused by name. */
+export function pluginView(view: ProjectView): PluginProjectView {
+  if (view.type !== "plugin" || view.pluginType === undefined) {
+    throw Failure.usage(`\`${view.name}\` is a ${view.type} in the registry, not a plugin`);
+  }
+  return view as PluginProjectView;
+}
+
 /** Opens the project in `$VISUAL`/`$EDITOR` until it is valid or abandoned. */
-async function editInEditor(ctx: Ctx, view: ProjectView, editable: Editable): Promise<Editable> {
+async function editInEditor(
+  ctx: Ctx,
+  view: PluginProjectView,
+  editable: Editable,
+): Promise<Editable> {
   const path = rustJoin(tmpdir(), `hpy-project-${view.name}-${process.pid}.toml`);
   try {
     writeFileSync(path, toEditable(view.name, editable));
@@ -635,7 +649,7 @@ export async function applyEdit(
   dir: string,
   registry: Registry,
   repo: Repo,
-  view: ProjectView,
+  view: PluginProjectView,
   editable: Editable,
 ): Promise<string> {
   const icon = await currentIcon(repo, view.name);

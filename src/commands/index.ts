@@ -19,6 +19,7 @@ import * as scaffold from "./scaffold.ts";
 import * as status from "./status.ts";
 import * as sync from "./sync.ts";
 import * as template from "./template.ts";
+import * as templatePublish from "./template-publish.ts";
 import * as update from "./update.ts";
 
 export type Handler = (ctx: Ctx, args: Args) => Promise<void>;
@@ -34,6 +35,7 @@ export const HANDLERS: Record<string, Handler> = {
   "plugin.publish": publish.run,
   "plugin.status": status.run,
   "plugin.lifecycle": lifecycle.run,
+  "template.publish": templatePublish.run,
   "hv.login": instance.login,
   "hv.logout": instance.logout,
   "hv.whoami": (ctx) => instance.whoami(ctx),

@@ -37,6 +37,22 @@ describe("project/run.rs", () => {
     expect(childEnv([], ["PLUGIN_DIR"], false, from)).toEqual(from);
   });
 
+  it("the_binary_gets_no_hpy_variables", () => {
+    const from = {
+      HPY_CREDENTIAL: "secret",
+      HPY_REGISTRY_URL: "x",
+      Hpy_Hv_Api_Key: "k",
+      HOME: "/h",
+    };
+    expect(childEnv([], [], false, from)).toEqual({ Hpy_Hv_Api_Key: "k", HOME: "/h" });
+    expect(childEnv([], [], true, from)).toEqual({ HOME: "/h" });
+    expect(childEnv([["HPY_NETWORK_ACCESS_ADDR", "a"]], [], false, from)).toEqual({
+      Hpy_Hv_Api_Key: "k",
+      HOME: "/h",
+      HPY_NETWORK_ACCESS_ADDR: "a",
+    });
+  });
+
   it("finish_maps_codes", () => {
     expect(() => finish(0)).not.toThrow();
     const code = (c: number) => {

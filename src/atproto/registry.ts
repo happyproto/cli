@@ -73,6 +73,9 @@ export interface ProjectLifecycle {
   state: State;
 }
 
+export const PROJECT_TYPES = ["plugin", "template"] as const;
+export type ProjectType = (typeof PROJECT_TYPES)[number];
+
 export interface ProjectView {
   uri: string;
   cid?: string | undefined;
@@ -81,7 +84,12 @@ export interface ProjectView {
   name: string;
   sidecar: RecordRef;
   publication: PublicationView;
-  pluginType: string;
+  /** Which sidecar the project has, and so which artifact its versions carry. */
+  type: ProjectType;
+  /** Set for a plugin. */
+  pluginType?: string | undefined;
+  /** What a template is for, such as `publishing`, when its sidecar says. */
+  kind?: string | undefined;
   keywords: string[];
   /** `software.release` authors and security contacts, as published. */
   authors: Json[];
@@ -192,7 +200,10 @@ export const PROJECT_VIEW: Decoder<ProjectView> = struct("ProjectView", {
   name: str,
   sidecar: RECORD_REF,
   publication: PUBLICATION_VIEW,
-  pluginType: str,
+  // A registry from before templates sends no type, and every project it lists is a plugin.
+  type: withDefault(unitEnum("ProjectType", PROJECT_TYPES), "plugin" as ProjectType),
+  pluginType: opt(str),
+  kind: opt(str),
   keywords: withDefault(array(str), () => []),
   authors: withDefault(array(value), () => []),
   security: withDefault(array(value), () => []),
@@ -291,7 +302,9 @@ export function projectViewJson(p: ProjectView): Json {
       url: p.publication.url,
       icon: orNull(p.publication.icon),
     },
-    pluginType: p.pluginType,
+    type: p.type,
+    pluginType: orNull(p.pluginType),
+    kind: orNull(p.kind),
     keywords: [...p.keywords],
     authors: [...p.authors],
     security: [...p.security],

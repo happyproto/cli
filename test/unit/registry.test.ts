@@ -4,7 +4,7 @@ import { afterEach, expect, it } from "vitest";
 import { DpopKey } from "../../src/atproto/dpop.ts";
 import type { AtprotoError } from "../../src/atproto/error.ts";
 import { HappyView } from "../../src/atproto/happyview.ts";
-import { HttpRegistry } from "../../src/atproto/registry.ts";
+import { HttpRegistry, projectViewJson } from "../../src/atproto/registry.ts";
 import { MockServer, query, type Recorded, type Reply } from "../support/mock-server.ts";
 
 const DID = "did:plc:abc";
@@ -110,6 +110,34 @@ it("get_project_sends_actor_and_name_and_reads_the_view", async () => {
   // A read can't prove a client key, so HappyView would only log it and count the call as
   // anonymous; it isn't sent.
   expect(server.requests[0]!.headers["x-client-key"]).toBeUndefined();
+});
+
+it("a_view_without_a_type_is_a_plugin", async () => {
+  const server = await start();
+  serve(server, "getProject", 200, project("x"));
+  const got = (await new HttpRegistry(server.url).getProject(DID, "x"))!;
+  expect(got.type).toBe("plugin");
+  expect(got.kind).toBeUndefined();
+});
+
+it("a_template_view_reads_without_a_plugin_type", async () => {
+  const server = await start();
+  const { pluginType: _, ...rest } = project("blog");
+  serve(server, "getProject", 200, {
+    ...rest,
+    type: "template",
+    kind: "publishing",
+    sidecar: { uri: `at://${DID}/at.happyproto.registry.template/blog` },
+  });
+  const got = (await new HttpRegistry(server.url).getProject(DID, "blog"))!;
+  expect(got.type).toBe("template");
+  expect(got.pluginType).toBeUndefined();
+  expect(got.kind).toBe("publishing");
+  expect(projectViewJson(got)).toMatchObject({
+    type: "template",
+    pluginType: null,
+    kind: "publishing",
+  });
 });
 
 it("not_found_names_answer_none_whatever_the_status", async () => {

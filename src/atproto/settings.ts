@@ -15,7 +15,7 @@ export const DEFAULT_OAUTH_CLIENT_ID = "https://happyproto.at/oauth/hpy/client-m
 export const DEFAULT_OAUTH_RELAY = "https://happyproto.at/oauth/hpy/callback";
 /** What a publish needs. A session's scopes are fixed when it is issued. */
 export const DEFAULT_SCOPE =
-  "atproto repo:software.release.project repo:software.release.manifest repo:software.release.version repo:software.release.channel repo:software.release.status repo:at.happyproto.registry.project repo:site.standard.publication repo:site.standard.document blob:application/wasm blob:application/json blob:image/*";
+  "atproto repo:software.release.project repo:software.release.manifest repo:software.release.version repo:software.release.channel repo:software.release.status repo:at.happyproto.registry.project repo:at.happyproto.registry.template repo:site.standard.publication repo:site.standard.document blob:application/wasm blob:application/json blob:application/gzip blob:image/*";
 
 /** Where the PDS sends the browser after sign-in. */
 export type Redirect = { kind: "relay"; url: string } | { kind: "loopback" };
