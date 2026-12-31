@@ -221,18 +221,22 @@ export async function runForeground(
   throw couldNotStart(program, new Error("exec returned"));
 }
 
+/** Where the binary's standard output goes: `hpy`'s, or its standard error, keeping stdout for JSON. */
+export type Stdout = "inherit" | "stderr";
+
 function spawnChild(
   program: string,
   args: readonly string[],
   cwd: string,
   envs: readonly (readonly [string, string])[],
   removeEnv: readonly string[],
+  stdout: Stdout = "inherit",
 ) {
   blockingStdio();
   return spawn(program, [...args], {
     cwd,
     env: childEnv(envs, removeEnv),
-    stdio: "inherit",
+    stdio: stdout === "inherit" ? "inherit" : ["inherit", process.stderr, "inherit"],
   });
 }
 
@@ -253,8 +257,9 @@ function waitIgnoringCtrlC(
   cwd: string,
   envs: readonly (readonly [string, string])[],
   removeEnv: readonly string[],
+  stdout: Stdout = "inherit",
 ): Promise<number> {
-  return supervise(program, args, cwd, envs, removeEnv, []);
+  return supervise(program, args, cwd, envs, removeEnv, [], stdout);
 }
 
 /**
@@ -276,9 +281,10 @@ export function runSupervised(
   cwd: string,
   envs: readonly (readonly [string, string])[],
   removeEnv: readonly string[],
+  stdout: Stdout = "inherit",
 ): Promise<number> {
-  if (!UNIX) return waitIgnoringCtrlC(program, args, cwd, envs, removeEnv);
-  return supervise(program, args, cwd, envs, removeEnv, ["SIGTERM", "SIGHUP"]);
+  if (!UNIX) return waitIgnoringCtrlC(program, args, cwd, envs, removeEnv, stdout);
+  return supervise(program, args, cwd, envs, removeEnv, ["SIGTERM", "SIGHUP"], stdout);
 }
 
 function supervise(
@@ -288,6 +294,7 @@ function supervise(
   envs: readonly (readonly [string, string])[],
   removeEnv: readonly string[],
   forwarded: readonly NodeJS.Signals[],
+  stdout: Stdout,
 ): Promise<number> {
   return new Promise((resolve, reject) => {
     // Installed before the child exists, so no signal can arrive while `hpy` still has the
@@ -308,7 +315,7 @@ function supervise(
       if (running) child.kill("SIGKILL");
     };
     try {
-      child = spawnChild(program, args, cwd, envs, removeEnv);
+      child = spawnChild(program, args, cwd, envs, removeEnv, stdout);
     } catch (e) {
       done();
       reject(couldNotStart(program, e));

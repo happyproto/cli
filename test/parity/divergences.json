@@ -7,15 +7,15 @@
   },
   {
     "case": "-- hv",
-    "reason": "hv's subcommand list gained sync, and types names jsconfig.json, neither of which the frozen Rust reference has",
-    "pr": "happyproto/cli#42",
-    "ts_sha256": "8db58d97f9ec1985b2e127f00b9a62ebb52735197298d1f2da43b30eac6d655c"
+    "reason": "hv's subcommand list gained sync and template, and types names jsconfig.json, none of which the frozen Rust reference has",
+    "pr": "happyproto/cli#57",
+    "ts_sha256": "41f8416a2dab9d559038e8d7a564637aaa6d6396051a36c73fcab9b7414ed5ec"
   },
   {
     "case": "-- hv --no-input",
-    "reason": "hv's subcommand list gained sync, which the frozen Rust reference doesn't have",
-    "pr": "happyproto/cli#42",
-    "ts_sha256": "edcad4994ea81f5ea53ac5b07a8912ef65e2e64f4e3937339d2adb990a66a462"
+    "reason": "hv's subcommand list gained sync and template, which the frozen Rust reference doesn't have",
+    "pr": "happyproto/cli#57",
+    "ts_sha256": "2774a88b1689068b49aeb28624e787940a8ebb5b296045f8cf30e09f46464a10"
   },
   {
     "case": "@mock @plugin=build @mockcred=new -- -C p registry plugin publish --dry-run --no-build",
