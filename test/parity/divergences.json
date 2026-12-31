@@ -7,9 +7,9 @@
   },
   {
     "case": "-- hv",
-    "reason": "hv's subcommand list gained sync, which the frozen Rust reference doesn't have",
+    "reason": "hv's subcommand list gained sync, and types names jsconfig.json, neither of which the frozen Rust reference has",
     "pr": "happyproto/cli#42",
-    "ts_sha256": "f019a955d352179842f03cdce8336c67e2830e8be35037da081ae096543406a7"
+    "ts_sha256": "8db58d97f9ec1985b2e127f00b9a62ebb52735197298d1f2da43b30eac6d655c"
   },
   {
     "case": "-- hv --no-input",
@@ -220,5 +220,17 @@
     "reason": "scaffold suggests adding TypeScript, where the frozen Rust reference suggests Lua",
     "pr": "happyproto/cli#53",
     "ts_sha256": "64d80ef5f70433212e87b8f515fe31e66d801f6d7e0b4ae3ed7312be2a528360"
+  },
+  {
+    "case": "@mock HPY_REGISTRY_URL=$MOCK/crmany HPY_GITHUB_API=$MOCK/crgh @keep=~/app/happyview.toml @keep=~/app/happyview.lock @keep=~/app/.gitignore @keep=~/app/.env.example @keep=~/app/.luarc.json @keep=~/app/tsconfig.json @keep=~/app/src/lexicons/com/example/hello.json @keep=~/app/src/lexicons/com/example/hello.lua @keep=~/app/src/lexicons/com/example/hello.ts @keep=~/app/src/lexicons/com/example/hello.js -- hv create --name app --superadmin did:plc:me --happyview-version 3.0.0-alpha.12 --interpreter typescript --interpreter lua --library http-lib",
+    "reason": "the tsconfig.json create writes carries the @/* import alias, which the frozen Rust reference doesn't write",
+    "pr": "happyproto/cli#53",
+    "ts_sha256": "b532bfd6a28b6cb19e1378a04386e854d187796fcee46cf4a81a2bcf84ce7d38"
+  },
+  {
+    "case": "@mock HPY_REGISTRY_URL=$MOCK/hvreg HPY_HAPPYVIEW_DOWNLOAD=$MOCK/dl HPY_GITHUB_API=$MOCK/gh @project=basic HPY_HV_URL=$MOCK/pv3 HPY_HV_API_KEY=hv_0123456789abcdef0123456789abcdef -- hv pull proj --diff",
+    "reason": "the tsconfig.json pull writes carries the @/* import alias, which the frozen Rust reference doesn't write",
+    "pr": "happyproto/cli#PR",
+    "ts_sha256": "f1fb3280cf36ce91a0c11754d7d6919dee75927a319cbd2ce6f18397d16d6af4"
   }
 ]
