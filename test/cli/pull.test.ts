@@ -4,14 +4,18 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { parseTable, type TomlTable, type TomlValue } from "../../src/core/toml.ts";
+import { bundle } from "../../src/project/bundle.ts";
 import {
   HV_DID,
   mountRegistry,
@@ -460,6 +464,29 @@ describe.skipIf(windows)("tests/happyview.rs pull", () => {
     expect(read(join(stack.project, "pulled/src/lib/format.lua"))).toBe(src);
     expect(r.stdout).toContain("1 interpreter modules");
     expect(r.stderr).not.toContain("interpreter module source");
+  });
+
+  it("the_root_configs_the_last_deploy_sent_are_kept", async () => {
+    const stack = await newStack();
+    const tsconfig = '{ "compilerOptions": { "paths": { "~/*": ["src/lib/*"] } } }\n';
+    const deployed = mkdtempSync(join(tmpdir(), "hpy-deployed-"));
+    try {
+      writeFileSync(join(deployed, "happyview.toml"), "");
+      writeFileSync(join(deployed, "tsconfig.json"), tsconfig);
+      writeFileSync(join(deployed, "tsconfig.base.json"), "{}\n");
+      const b = bundle(deployed, [], true);
+      const i = await v3(stack, true, (m) => {
+        serve(m, "/admin/project", { sha256: b.sha256, drift: [], plugin_drift: [] });
+        m.given("GET", `/admin/project/bundles/${b.sha256}`, { body: Buffer.from(b.bytes) });
+      });
+      const r = await pull(stack, i, [], { HV_EXIT: "0" });
+      expect(r.code, r.stderr).toBe(0);
+      expect(read(join(stack.project, "pulled/tsconfig.json"))).toBe(tsconfig);
+      expect(read(join(stack.project, "pulled/tsconfig.base.json"))).toBe("{}\n");
+      expect(r.stderr).toContain("Kept tsconfig.json from the last deploy.");
+    } finally {
+      rmSync(deployed, { recursive: true, force: true });
+    }
   });
 
   it("a_module_path_outside_src_is_left_out_with_a_warning", async () => {

@@ -125,6 +125,37 @@ describe("bundle.rs", () => {
     expect(err.code).toBe(2);
   });
 
+  it("root_configs_are_left_out_unless_asked_for", () => {
+    const root = project();
+    write(root, "tsconfig.json", '{ "compilerOptions": { "paths": { "@/*": ["src/*"] } } }');
+    write(root, "tsconfig.base.json", "{}");
+    write(root, "jsconfig.json", "{}");
+    write(root, "package.json", "{}");
+    write(root, "src/tsconfig.json", "{}");
+    expect(bundle(root, []).files.filter((f) => !f.startsWith("src/"))).toEqual(["happyview.toml"]);
+    const files = entries(bundle(root, [], true));
+    expect(files.map(([p]) => p)).toEqual([
+      "happyview.toml",
+      "jsconfig.json",
+      "src/jobs/sweep.ts",
+      "src/lexicons/com/example/hello.json",
+      "src/lexicons/com/example/hello.lua",
+      "src/tsconfig.json",
+      "tsconfig.base.json",
+      "tsconfig.json",
+    ]);
+    expect(files.find(([p]) => p === "tsconfig.json")?.[1]).toContain('"@/*"');
+  });
+
+  it.skipIf(process.platform === "win32")("a_symlinked_root_config_is_refused", () => {
+    const root = project();
+    symlinkSync("/etc/passwd", join(root, "tsconfig.json"));
+    expect(bundle(root, []).files).not.toContain("tsconfig.json");
+    const err = failure(() => bundle(root, [], true));
+    expect(err.message).toContain("tsconfig.json is a symlink");
+    expect(err.code).toBe(2);
+  });
+
   it("a_project_without_src_still_bundles_its_config", () => {
     const root = tempdir();
     write(root, "happyview.toml", "");

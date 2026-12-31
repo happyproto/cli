@@ -20,14 +20,16 @@ import {
 } from "../core/toml-edit.ts";
 import { tarEntries } from "./binary.ts";
 import { CONFIG_FILE } from "./config.ts";
+import { isRootConfig } from "./root-configs.ts";
 
 /** A bundle's files by project path. */
 export type Files = Map<string, Uint8Array>;
 
 /**
  * Why `path`, as a bundle names it, can't be written under a project, or undefined when it can:
- * a plain relative path to `happyview.toml`, under `src/` or under `.happyview/build/`. The
- * instance checks the same on a deploy; sync checks again, since it writes what it is sent.
+ * a plain relative path to `happyview.toml`, a root config beside it, or a file under `src/` or
+ * `.happyview/build/`. The instance checks the same on a deploy; sync checks again, since it
+ * writes what it is sent.
  */
 export function unsafePath(path: string): string | undefined {
   if (path.startsWith("/")) return "is an absolute path";
@@ -37,7 +39,12 @@ export function unsafePath(path: string): string | undefined {
   if (parts.some((p) => p === "" || p === "." || p === ".."))
     return "is not a plain relative path inside the project";
   if (/^[A-Za-z]:/.test(path)) return "names a drive";
-  if (path === CONFIG_FILE || path.startsWith("src/") || path.startsWith(".happyview/build/"))
+  if (
+    path === CONFIG_FILE ||
+    isRootConfig(path) ||
+    path.startsWith("src/") ||
+    path.startsWith(".happyview/build/")
+  )
     return undefined;
   return "is not part of a project";
 }
