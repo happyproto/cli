@@ -309,7 +309,7 @@ describe("root configs", () => {
   it("deploy_sends_them_to_a_happyview_that_takes_them", async () => {
     const project = projectDir();
     writeFileSync(join(project, "tsconfig.json"), TSCONFIG);
-    const s = await serving("3.0.0-beta.58");
+    const s = await serving("3.0.0-beta.57");
     const r = await hpy(home, ["hv", "deploy", "--dry-run"], { cwd: project });
     expect(r.code, r.stderr).toBe(0);
     expect(r.stderr).not.toContain("not sending");
@@ -320,12 +320,12 @@ describe("root configs", () => {
     const project = projectDir();
     writeFileSync(join(project, "tsconfig.json"), TSCONFIG);
     writeFileSync(join(project, "jsconfig.json"), "{}");
-    const s = await serving("3.0.0-beta.57");
+    const s = await serving("3.0.0-beta.56");
     const r = await hpy(home, ["hv", "deploy", "--dry-run"], { cwd: project });
     expect(r.code, r.stderr).toBe(0);
     expect(r.stderr).toContain("not sending jsconfig.json, tsconfig.json");
-    expect(r.stderr).toContain("HappyView 3.0.0-beta.57");
-    expect(r.stderr).toContain("3.0.0-beta.58");
+    expect(r.stderr).toContain("HappyView 3.0.0-beta.56");
+    expect(r.stderr).toContain("3.0.0-beta.57");
     expect([...sent(s).keys()].some((f) => f.endsWith("config.json"))).toBe(false);
   });
 
