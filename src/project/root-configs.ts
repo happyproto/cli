@@ -8,7 +8,7 @@ import { Version } from "../core/semver.ts";
 import { httpClient } from "./binary.ts";
 
 /** The first HappyView whose deploys accept root configs. */
-export const ROOT_CONFIGS_SINCE = "3.0.0-beta.57";
+export const ROOT_CONFIGS_SINCE = "3.0.0-beta.58";
 
 /** Whether `path`, relative to the project root, is a root config. */
 export function isRootConfig(path: string): boolean {
