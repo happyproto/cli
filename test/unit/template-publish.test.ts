@@ -1,8 +1,9 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import {
+  binaryPacker,
   executeTemplate,
   GZIP_MIME,
   type Packed,
@@ -276,3 +277,48 @@ it("a_dry_run_asks_the_registry_and_writes_nothing", async () => {
   ]);
   expect(repo.blobs).toEqual([]);
 });
+
+/** A stand-in `happyview` that runs `body` as sh. */
+function fakeHappyView(body: string): string {
+  const path = join(mkdtempSync(join(tmpdir(), "hpy-fake-hv-")), "happyview");
+  writeFileSync(path, `#!/bin/sh\n${body}\n`);
+  chmodSync(path, 0o755);
+  return path;
+}
+
+it.skipIf(process.platform === "win32")(
+  "the_binary_packer_passes_the_plugins_and_reads_the_answer",
+  async () => {
+    const answer = JSON.stringify({
+      ok: true,
+      templateId: "bookmarks",
+      name: "Bookmarks",
+      version: "1.0.0",
+      happyview: ">=3.0.0",
+      license: "MIT",
+      sha256: "abc",
+      size: 2,
+      diagnostics: [],
+    });
+    const bin = fakeHappyView(
+      `printf '%s\\n' "$@" > "$(dirname "$0")/argv"\nprintf 'gz' > "$5"\necho '${answer}'`,
+    );
+    const out = join(mkdtempSync(join(tmpdir(), "hpy-pack-")), "p.tar.gz");
+    const facts = await binaryPacker(bin, ["plugins/ts"])("pkg", out);
+    expect(facts.templateId).toBe("bookmarks");
+    expect(
+      readFileSync(join(bin, "..", "argv"), "utf8")
+        .trim()
+        .split("\n"),
+    ).toEqual(["template", "pack", "pkg", "--out", out, "--plugin", "plugins/ts"]);
+  },
+);
+
+it.skipIf(process.platform === "win32")(
+  "a_happyview_without_pack_says_which_flag_to_use",
+  async () => {
+    const bin = fakeHappyView(`echo "unknown template subcommand 'pack'" >&2\nexit 2`);
+    const err = await failure(binaryPacker(bin, [])("pkg", "out"));
+    expect(err.message).toContain("--happyview-version");
+  },
+);
