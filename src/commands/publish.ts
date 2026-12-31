@@ -131,7 +131,7 @@ export interface Ui {
   confirm(summary: string): Promise<boolean>;
 }
 
-function loadImage(
+export function loadImage(
   dir: string,
   cfg: ImageConfig,
   path: string,
@@ -236,6 +236,8 @@ export function prepare(dir: string, opts: PrepareOptions, build: (cmd: string) 
     if (s !== undefined) screenshots.push(s);
   }
   const projectCfg = toml.project;
+  if (projectCfg?.kind !== undefined)
+    problems.push(new Problem("project.kind", "is for templates; a plugin has no kind"));
   const iconCfg = projectCfg?.icon;
   const icon =
     iconCfg !== undefined ? loadImage(dir, iconCfg, "project.icon", problems)?.[1] : undefined;
@@ -345,7 +347,7 @@ export function summary(p: Prepared, track: string): string {
 }
 
 /** Refuses before any upload a blob past what the PDS says it accepts. A PDS that doesn't say is left to refuse it itself. */
-async function checkUploadLimit(repo: Repo, blobs: readonly Blob[]): Promise<void> {
+export async function checkUploadLimit(repo: Repo, blobs: readonly Blob[]): Promise<void> {
   const limit = await repo.blobUploadLimit();
   if (limit === null) return;
   const over = blobs.filter((b) => b.bytes.length > limit);
@@ -357,7 +359,7 @@ async function checkUploadLimit(repo: Repo, blobs: readonly Blob[]): Promise<voi
 }
 
 /** Uploads `blob`, refusing an answer under any CID but the one the artifact already names it by. */
-async function uploadChecked(repo: Repo, blob: Blob): Promise<void> {
+export async function uploadChecked(repo: Repo, blob: Blob): Promise<void> {
   let stored: Json;
   try {
     stored = await repo.uploadBlob(blob.bytes, blob.mime);
@@ -460,11 +462,17 @@ export function isMissingBlob(e: unknown): boolean {
 }
 
 /** Refuses a session whose grant cannot write every record a publish writes or upload every blob in `mimes`. */
-function checkGrant(repo: Repo, mimes: string[], name: string, version: string): void {
+export function checkGrant(
+  repo: Repo,
+  mimes: string[],
+  name: string,
+  version: string,
+  collections: readonly string[] = PUBLISH_COLLECTIONS,
+): void {
   const granted = repo.grantedScopes();
   if (granted === null) return;
   const missing = missingBlobScopes(granted, mimes);
-  missing.push(...missingRepoScopes(granted, PUBLISH_COLLECTIONS));
+  missing.push(...missingRepoScopes(granted, collections));
   if (missing.length === 0) return;
   const needed = missing.map((s) => `\`${s}\``).join(", ");
   throw Failure.usage(
@@ -472,11 +480,11 @@ function checkGrant(repo: Repo, mimes: string[], name: string, version: string):
   );
 }
 
-const isProjectMissing = (e: unknown) =>
+export const isProjectMissing = (e: unknown) =>
   e instanceof AtprotoError && e.registryName() === "ProjectMissing";
 
 /** `registry_call().await?`. */
-async function call<T>(p: Promise<T>): Promise<T> {
+export async function call<T>(p: Promise<T>): Promise<T> {
   try {
     return await p;
   } catch (e) {
@@ -707,7 +715,7 @@ export async function waitForAvailable(
   return last;
 }
 
-class TerminalUi implements Ui {
+export class TerminalUi implements Ui {
   readonly #ctx: Ctx;
   readonly #yes: boolean;
 
