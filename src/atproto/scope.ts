@@ -10,6 +10,7 @@ import {
   PUBLICATION_NSID,
   SIDECAR_NSID,
   STATUS_NSID,
+  TEMPLATE_SIDECAR_NSID,
   VERSION_NSID,
 } from "../plugin/nsid.ts";
 
@@ -23,6 +24,12 @@ export const PUBLISH_COLLECTIONS = [
   SIDECAR_NSID,
   PUBLICATION_NSID,
   DOCUMENT_NSID,
+] as const;
+
+/** The collections a template publish writes to: a plugin's, with the template sidecar. */
+export const TEMPLATE_PUBLISH_COLLECTIONS = [
+  ...PUBLISH_COLLECTIONS.filter((c) => c !== SIDECAR_NSID && c !== STATUS_NSID),
+  TEMPLATE_SIDECAR_NSID,
 ] as const;
 
 const tokens = (granted: string) => granted.split(/\s+/).filter((t) => t !== "");

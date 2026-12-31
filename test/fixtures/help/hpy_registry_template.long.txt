@@ -1,0 +1,14 @@
+Publish HappyView templates to the registry
+
+Usage: hpy registry template [OPTIONS] <COMMAND>
+
+Commands:
+  publish  Publish the template in the current directory as a new version
+  help     Print this message or the help of the given subcommand(s)
+
+Options:
+      --json      Print the result as JSON on stdout
+      --no-input  Never prompt; fail when a value is missing. Irreversible actions still need --yes.
+                  Implied without a terminal
+  -C <DIR>        Run as if started in DIR
+  -h, --help      Print help

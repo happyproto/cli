@@ -25,6 +25,12 @@ const REQUIRES = struct("Requires", {
 const MANIFEST = struct("TemplateManifest", {
   requires: withDefault(REQUIRES, () => ({ interpreters: new Map(), libraries: new Map() })),
 });
+const TEMPLATE_TABLE = struct("TemplateTable", {
+  template: withDefault(
+    optional(struct("Template", { happyview: withDefault(optional(str), undefined) })),
+    undefined,
+  ),
+});
 const INSTALLED = struct("InstalledTemplate", {
   version: str,
   sha256: str,
@@ -76,4 +82,9 @@ export function requirements(manifest: string): Required[] {
   const of = (kind: PluginKind, table: Map<string, { did: string; version: string }>) =>
     [...table].map(([name, r]): Required => ({ kind, name, did: r.did, version: r.version }));
   return [...of("interpreter", requires.interpreters), ...of("library", requires.libraries)];
+}
+
+/** The HappyView requirement in a `template.toml`'s `[template]` table, if it has one. */
+export function happyviewRequirement(manifest: string): string | undefined {
+  return fromStr(manifest, TEMPLATE_TABLE).template?.happyview;
 }

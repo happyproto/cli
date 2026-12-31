@@ -222,6 +222,36 @@
     "ts_sha256": "64d80ef5f70433212e87b8f515fe31e66d801f6d7e0b4ae3ed7312be2a528360"
   },
   {
+    "case": "@mock @plugin=bare @mockcred=new -- --json --no-input -C p registry plugin init --author Ada --security s@example.com -y ;; --json -C p registry plugin show",
+    "reason": "the project view gained type and kind, for template projects, which the frozen Rust reference doesn't read",
+    "pr": "happyproto/cli#58",
+    "ts_sha256": "7b4ed22ff217718974f6ce68dbcdbf50ecb6d55833e9d45480a316d654d2633e"
+  },
+  {
+    "case": "@mock @mockcred=has -- --json registry plugin show --name my-plugin",
+    "reason": "the project view gained type and kind, for template projects, which the frozen Rust reference doesn't read",
+    "pr": "happyproto/cli#58",
+    "ts_sha256": "0581609f8c3a7a9ec2ae6b1c838445b290c3787f8625e2386e284954b7ce60f2"
+  },
+  {
+    "case": "-- registry help",
+    "reason": "registry's subcommand list gained template, which the frozen Rust reference doesn't have",
+    "pr": "happyproto/cli#58",
+    "ts_sha256": "52fb8004610a9b2ca40e4977c60bf3dd7960dcf81d479f8130b5a58b3682e140"
+  },
+  {
+    "case": "-- registry --json",
+    "reason": "registry's subcommand list gained template, which the frozen Rust reference doesn't have",
+    "pr": "happyproto/cli#58",
+    "ts_sha256": "81f39a650254aa4ca464b957f5d52f972353370d53ed1bd37b15757b73b44b72"
+  },
+  {
+    "case": "-- registry --help plugin",
+    "reason": "registry's subcommand list gained template, which the frozen Rust reference doesn't have",
+    "pr": "happyproto/cli#58",
+    "ts_sha256": "52fb8004610a9b2ca40e4977c60bf3dd7960dcf81d479f8130b5a58b3682e140"
+  },
+  {
     "case": "@mock HPY_REGISTRY_URL=$MOCK/crmany HPY_GITHUB_API=$MOCK/crgh @keep=~/app/happyview.toml @keep=~/app/happyview.lock @keep=~/app/.gitignore @keep=~/app/.env.example @keep=~/app/.luarc.json @keep=~/app/tsconfig.json @keep=~/app/src/lexicons/com/example/hello.json @keep=~/app/src/lexicons/com/example/hello.lua @keep=~/app/src/lexicons/com/example/hello.ts @keep=~/app/src/lexicons/com/example/hello.js -- hv create --name app --superadmin did:plc:me --happyview-version 3.0.0-alpha.12 --interpreter typescript --interpreter lua --library http-lib",
     "reason": "the tsconfig.json create writes carries the @/* import alias, which the frozen Rust reference doesn't write",
     "pr": "happyproto/cli#54",
