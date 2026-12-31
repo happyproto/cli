@@ -25,6 +25,13 @@ it("root_configs_are_the_ts_and_js_configs_beside_happyview_toml", () => {
 it("only_a_happyview_from_beta_58_takes_them", () => {
   for (const v of ["3.0.0-beta.58", "v3.0.0-beta.59", "3.0.0", "3.1.0-alpha.1"])
     expect(acceptsRootConfigs(v), v).toBe(true);
-  for (const v of [undefined, "3.0.0-beta.57", "3.0.0-beta.56", "2.9.0", "3.0.0-alpha.99", "not a version"])
+  for (const v of [
+    undefined,
+    "3.0.0-beta.57",
+    "3.0.0-beta.56",
+    "2.9.0",
+    "3.0.0-alpha.99",
+    "not a version",
+  ])
     expect(acceptsRootConfigs(v), v).toBe(false);
 });
