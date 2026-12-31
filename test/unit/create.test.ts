@@ -6,6 +6,7 @@ import {
   orderLanguages,
   type Pins,
   pick,
+  preselectedLanguage,
   report,
 } from "../../src/commands/create.ts";
 import { Failure } from "../../src/core/failure.ts";
@@ -71,13 +72,23 @@ describe("create", () => {
     expect(checkDid(`did:plc:${"a".repeat(2048)}`)).not.toBeNull();
   });
 
-  it("lua_comes_first_then_name_order", () => {
-    expect(orderLanguages(["typescript", "lua", "javascript", "typescript", "lua"])).toEqual([
-      "lua",
-      "javascript",
+  it("typescript_comes_first_then_name_order", () => {
+    expect(orderLanguages(["lua", "typescript", "javascript", "typescript", "lua"])).toEqual([
       "typescript",
+      "javascript",
+      "lua",
     ]);
     expect(orderLanguages(["js"])).toEqual(["js"]);
+  });
+
+  it("lua_comes_first_without_typescript", () => {
+    expect(orderLanguages(["javascript", "lua", "lua"])).toEqual(["lua", "javascript"]);
+  });
+
+  it("typescript_is_preselected_when_the_registry_has_it", () => {
+    expect(preselectedLanguage(["lua", "typescript"])).toBe("typescript");
+    expect(preselectedLanguage(["lua", "javascript"])).toBe("lua");
+    expect(preselectedLanguage([])).toBe("lua");
   });
 
   it("a_project_is_pinned_to_the_key_it_answers", () => {

@@ -223,6 +223,26 @@ describe("hv create", () => {
     expect(read(join(parent, "my-app"))).toBe("mine");
   });
 
+  it("create_preselects_typescript_when_the_registry_has_it", async () => {
+    const stack = await newStack();
+    mountRegistry(stack, [
+      Plugin.interpreter("happyview-lua", "lua", "\0asm lua"),
+      Plugin.interpreter("happyview-typescript", "typescript", "\0asm ts"),
+    ]);
+    const parent = tempdir();
+    const r = await stack.hpyIn(parent, create("my-app", ...pinned));
+    expect(r.code, r.stderr).toBe(0);
+    const app = join(parent, "my-app");
+    const toml = read(join(app, "happyview.toml"));
+    expect(toml).toContain(
+      'typescript = { did = "did:plc:hv", name = "happyview-typescript", channel = "latest" }',
+    );
+    expect(toml).not.toContain("happyview-lua");
+    expect(isFile(join(app, "src/lexicons/com/example/hello.ts"))).toBe(true);
+    expect(existsSync(join(app, "src/lexicons/com/example/hello.lua"))).toBe(false);
+    expect(existsSync(join(app, "tsconfig.json"))).toBe(true);
+  });
+
   it("create_takes_a_library_by_namespace_or_name", async () => {
     const stack = await newStack();
     mountRegistry(stack, [

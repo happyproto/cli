@@ -162,7 +162,7 @@ export async function run(ctx: Ctx, args: Args): Promise<void> {
   const language = firstInterpreter(text);
   if (language === undefined) {
     throw Failure.usage(
-      `${CONFIG_FILE} has no [interpreters], so there is no language to write a handler in; add one with \`hpy hv add lua\``,
+      `${CONFIG_FILE} has no [interpreters], so there is no language to write a handler in; add one with \`hpy hv add typescript\``,
     );
   }
   const extension = handlerExtension(language);
