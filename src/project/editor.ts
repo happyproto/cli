@@ -1,6 +1,7 @@
 // crates/hpy/src/project/editor.rs: the editor settings that point a language server at the
-// declarations HappyView writes under `.happyview/types/`: `tsconfig.json` for TypeScript and
-// JavaScript, `.luarc.json` for LuaLS.
+// declarations HappyView writes under `.happyview/types/`: `tsconfig.json` for TypeScript,
+// `jsconfig.json` for JavaScript alone, `.luarc.json` for LuaLS. The first two also carry the
+// `@/*` import alias HappyView resolves.
 //
 // A file the project already has is never rewritten. It may hold settings of the author's own,
 // so instead of editing it hpy says what to add when it does not already name the types
@@ -50,6 +51,8 @@ export function languages(root: string): string[] {
 /** One settings file a language server reads. */
 interface Settings {
   name: string;
+  /** Files that stand in for it when the project has one: a JavaScript project's `tsconfig.json`. */
+  standIns: string[];
   /** The directory it has to name, which is how an existing one is judged. */
   types: string;
   /** Where in an existing file the directory goes, for the line saying so. */
@@ -67,7 +70,9 @@ function settings(languages: readonly string[]): Settings[] {
   if (script !== undefined) {
     const types = `${TYPES_DIR}/${script}`;
     out.push({
-      name: "tsconfig.json",
+      name: script === "typescript" ? "tsconfig.json" : "jsconfig.json",
+      // A language server reads tsconfig.json first, so a project that has one keeps it.
+      standIns: script === "typescript" ? [] : ["tsconfig.json"],
       place: "its include",
       config: {
         compilerOptions: {
@@ -80,6 +85,8 @@ function settings(languages: readonly string[]): Settings[] {
           types: [],
           allowJs: true,
           checkJs: has("javascript"),
+          baseUrl: ".",
+          paths: { "@/*": ["src/*"] },
         },
         include: ["src", types],
       },
@@ -91,6 +98,7 @@ function settings(languages: readonly string[]): Settings[] {
     const types = `${TYPES_DIR}/lua`;
     out.push({
       name: ".luarc.json",
+      standIns: [],
       place: "its workspace.library",
       config: {
         $schema: "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
@@ -115,6 +123,25 @@ function settings(languages: readonly string[]): Settings[] {
   return out;
 }
 
+/** The file's text, or `undefined` when there is none. Throws an `IoError`. */
+function readIfThere(path: string): string | undefined {
+  try {
+    return readToString(path);
+  } catch (e) {
+    if (!(e instanceof IoError) || e.code !== "ENOENT") throw e;
+    return undefined;
+  }
+}
+
+/** The first of `names` the project has, with its text. Throws an `IoError`. */
+function firstThere(root: string, names: string[]): { name: string; text: string } | undefined {
+  for (const name of names) {
+    const text = readIfThere(rustJoin(root, name));
+    if (text !== undefined) return { name, text };
+  }
+  return undefined;
+}
+
 /** `serde_json::to_string_pretty` of the `Value` (keys sorted), then a newline. */
 function text(config: Json): string {
   return `${toJson(config)}\n`;
@@ -133,20 +160,15 @@ export function editorFiles(languages: readonly string[]): [string, string][] {
 export function writeEditorConfig(root: string, languages: readonly string[]): string[] {
   const lines: string[] = [];
   for (const s of settings(languages)) {
-    const path = rustJoin(root, s.name);
-    let existing: string | undefined;
-    try {
-      existing = readToString(path);
-    } catch (e) {
-      if (!(e instanceof IoError) || e.code !== "ENOENT") throw e;
-      existing = undefined;
-    }
+    const existing = firstThere(root, [...s.standIns, s.name]);
     if (existing !== undefined) {
-      if (!existing.includes(s.types))
-        lines.push(`${s.name} does not name ${s.types}; add it to ${s.place} for editor types`);
+      if (!existing.text.includes(s.types))
+        lines.push(
+          `${existing.name} does not name ${s.types}; add it to ${s.place} for editor types`,
+        );
       continue;
     }
-    writeString(path, text(s.config));
+    writeString(rustJoin(root, s.name), text(s.config));
     lines.push(`wrote ${s.name}, which points editors at ${s.types}`);
   }
   return lines;
