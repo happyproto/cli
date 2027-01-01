@@ -1,3 +1,16 @@
+# [1.0.0-alpha.43](https://github.com/happyproto/cli/compare/v1.0.0-alpha.42...v1.0.0-alpha.43) (2027-01-01)
+
+
+### Bug Fixes
+
+* **hv:** send root configs from HappyView 3.0.0-beta.57 ([cc3a6eb](https://github.com/happyproto/cli/commit/cc3a6eb391009f6c6b23b187062ac460a501c5b3))
+* **hv:** send root configs from HappyView 3.0.0-beta.58, the release that accepts them ([4582dda](https://github.com/happyproto/cli/commit/4582dda7b0c0a6dd21ae8241caf778acf0bf81f6))
+
+
+### Features
+
+* **hv:** carry root tsconfig/jsconfig files through deploy, sync, and pull ([a601195](https://github.com/happyproto/cli/commit/a601195658cf2757a5863f6c52230c58442137ae))
+
 # [1.0.0-alpha.42](https://github.com/happyproto/cli/compare/v1.0.0-alpha.41...v1.0.0-alpha.42) (2026-12-31)
 
 
