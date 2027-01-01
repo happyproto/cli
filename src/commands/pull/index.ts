@@ -10,13 +10,12 @@
 // plugin secrets (`/plugins/{id}/secrets` is never called; the names they need are listed),
 // and the sign-in itself.
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as p from "@clack/prompts";
 import { Admin } from "../../atproto/admin.ts";
 import { AtprotoError } from "../../atproto/error.ts";
-import { parseJson } from "../../atproto/http.ts";
 import { checkKey, normalizeUrl } from "../../atproto/instance.ts";
 import type { Registry, VersionView } from "../../atproto/registry.ts";
 import type { Args } from "../../cli.ts";
@@ -62,6 +61,7 @@ import {
   REMOVED_ENV,
 } from "../../project/prepare.ts";
 import { type Candidate, candidates, resolveLock } from "../../project/resolve.ts";
+import { isRootConfig, servedVersion } from "../../project/root-configs.ts";
 import {
   GITIGNORE,
   LexiconSettings,
@@ -70,6 +70,7 @@ import {
   type ScriptSettings,
   writeNew,
 } from "../../project/scaffold.ts";
+import { bundleFiles, type Files } from "../../project/sync.ts";
 import * as instance from "../instance.ts";
 import { missingHandlerWarnings } from "../scaffold.ts";
 import { rewrite } from "./codemod.ts";
@@ -109,22 +110,6 @@ export function generation(version: string): Generation | undefined {
     return undefined;
   }
   return v.major < 3n ? "v2" : "v3";
-}
-
-/** The HappyView version an instance runs, from its public `/config`, which v2 and v3 both serve with a `version`. */
-async function servedVersion(url: string): Promise<string | undefined> {
-  try {
-    const resp = await httpClient().request(`${url}/config`, { timeout: 30 });
-    if (!resp.ok) return undefined;
-    const config: unknown = parseJson(new Uint8Array(await resp.arrayBuffer()));
-    const v =
-      config !== null && typeof config === "object" && !Array.isArray(config)
-        ? (config as Record<string, unknown>).version
-        : undefined;
-    return typeof v === "string" ? v : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 /** Everything read from the instance. */
@@ -803,6 +788,37 @@ async function check(ctx: Ctx, root: string): Promise<number> {
   });
 }
 
+/**
+ * Brings back the root configs the last deploy sent, which the instance's live state doesn't
+ * hold, over the editor defaults pull wrote. Each is the deployed file as the instance serves
+ * it now, dashboard edits included.
+ */
+async function restoreRootConfigs(
+  ctx: Ctx,
+  admin: Admin,
+  dir: string,
+  sha256: string,
+): Promise<boolean> {
+  let files: Files;
+  try {
+    const bytes = await admin.projectBundle(sha256);
+    if (bytes === null) return false;
+    files = bundleFiles(bytes);
+  } catch {
+    return false;
+  }
+  const configs = [...files].filter(([path]) => isRootConfig(path));
+  for (const [path, bytes] of configs) {
+    try {
+      writeFileSync(rustJoin(dir, path), bytes);
+    } catch (e) {
+      throw Failure.runtime(`writing ${path}: ${ioErrorText(e)}`);
+    }
+    ctx.out.status(`Kept ${path} from the last deploy.`);
+  }
+  return configs.length > 0;
+}
+
 /** Says whether the project matches what `hpy happyview deploy` last sent. Only ever a comparison: the live state is what was pulled. */
 async function compareWithDeploy(ctx: Ctx, admin: Admin, root: string): Promise<void> {
   let deployed: Awaited<ReturnType<Admin["project"]>>;
@@ -817,10 +833,11 @@ async function compareWithDeploy(ctx: Ctx, admin: Admin, root: string): Promise<
     );
     return;
   }
+  const withRootConfigs = await restoreRootConfigs(ctx, admin, root, deployed.sha256);
   const short = [...deployed.sha256].slice(0, 12).join("");
   let b: ReturnType<typeof bundle>;
   try {
-    b = bundle(root, []);
+    b = bundle(root, [], withRootConfigs);
   } catch {
     return;
   }
