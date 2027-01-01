@@ -9,14 +9,15 @@ import {
   GZIP_MIME,
   type Packed,
   type Packer,
+  packingVersion,
   prepareTemplate,
   readPackAnswer,
-  refuseOutside,
   type TemplatePrepared,
   templateArtifactToValue,
   templateRequirement,
 } from "../../src/commands/template-publish.ts";
 import type { Failure } from "../../src/core/failure.ts";
+import { VersionReq } from "../../src/core/semver.ts";
 import { rawCid } from "../../src/plugin/checksum.ts";
 import { DID, FakeRegistry, FakeRepo, projectView } from "../support/fakes.ts";
 
@@ -394,10 +395,19 @@ it("the_packing_happyview_must_meet_template_tomls_requirement", () => {
   );
   const wanted = templateRequirement(dir);
   expect(wanted?.toString()).toBe(">=3.0.0-beta.60");
-  expect(() => refuseOutside("3.0.0-beta.61", wanted)).not.toThrow();
-  expect(() => refuseOutside("3.0.0-beta.56", wanted)).toThrow(
+  expect(packingVersion("3.0.0-beta.61", wanted)).toBe("3.0.0-beta.61");
+  expect(() => packingVersion("3.0.0-beta.56", wanted)).toThrow(
     "--happyview-version 3.0.0-beta.56 is outside template.toml's happyview requirement, >=3.0.0-beta.60",
   );
   writeFileSync(join(dir, "template.toml"), '[template]\nid = "b"\n');
   expect(templateRequirement(dir)).toBeUndefined();
+});
+
+it("a_release_tag_names_the_packing_happyview_by_its_version", () => {
+  const wanted = VersionReq.parse(">=3.0.0-beta.57");
+  expect(packingVersion("v3.0.0-beta.57", wanted)).toBe("3.0.0-beta.57");
+  expect(packingVersion("v3.0.0", undefined)).toBe("3.0.0");
+  expect(() => packingVersion("latest", undefined)).toThrow(
+    "--happyview-version latest is not a version",
+  );
 });
