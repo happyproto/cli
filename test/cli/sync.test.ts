@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { projectUri, versionUri } from "../../src/plugin/validate.ts";
 import { bundle } from "../../src/project/bundle.ts";
 import { type LockedPlugin, Lockfile } from "../../src/project/lock.ts";
+import { bundleFiles } from "../../src/project/sync.ts";
 import { Home, hpy } from "../support/hpy.ts";
 import { MockServer, query } from "../support/mock-server.ts";
 
@@ -286,5 +287,73 @@ describe("drift since the last deploy", () => {
     expect(r.code, r.stderr).toBe(2);
     expect(r.stderr).toContain("lexicon com.example.thing");
     expect(r.stderr).toContain("hpy happyview sync");
+  });
+});
+
+describe("root configs", () => {
+  const TSCONFIG = '{ "compilerOptions": { "paths": { "@/*": ["src/*"] } } }\n';
+
+  async function serving(version: string): Promise<MockServer> {
+    const s = await instance();
+    s.given("GET", "/config", { json: { version, cli_client_key: "hvc_hpy" } });
+    s.given("PUT", "/admin/project", { json: answer(true, []) }, query("dry_run", "true"));
+    return s;
+  }
+
+  const sent = (s: MockServer) => {
+    const put = s.requests.find((q) => q.method === "PUT" && q.path === "/admin/project");
+    expect(put).toBeDefined();
+    return bundleFiles(new Uint8Array(put?.body ?? []));
+  };
+
+  it("deploy_sends_them_to_a_happyview_that_takes_them", async () => {
+    const project = projectDir();
+    writeFileSync(join(project, "tsconfig.json"), TSCONFIG);
+    const s = await serving("3.0.0-beta.57");
+    const r = await hpy(home, ["hv", "deploy", "--dry-run"], { cwd: project });
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stderr).not.toContain("not sending");
+    expect(new TextDecoder().decode(sent(s).get("tsconfig.json"))).toBe(TSCONFIG);
+  });
+
+  it("deploy_leaves_them_behind_for_an_older_happyview_and_says_so", async () => {
+    const project = projectDir();
+    writeFileSync(join(project, "tsconfig.json"), TSCONFIG);
+    writeFileSync(join(project, "jsconfig.json"), "{}");
+    const s = await serving("3.0.0-beta.56");
+    const r = await hpy(home, ["hv", "deploy", "--dry-run"], { cwd: project });
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stderr).toContain("not sending jsconfig.json, tsconfig.json");
+    expect(r.stderr).toContain("HappyView 3.0.0-beta.56");
+    expect(r.stderr).toContain("3.0.0-beta.57");
+    expect([...sent(s).keys()].some((f) => f.endsWith("config.json"))).toBe(false);
+  });
+
+  it("a_project_without_them_never_asks_the_version", async () => {
+    const project = projectDir();
+    const s = await instance();
+    s.given("GET", "/config", { status: 500 }).expect(0);
+    s.given("PUT", "/admin/project", { json: answer(true, []) }, query("dry_run", "true"));
+    const r = await hpy(home, ["hv", "deploy", "--dry-run"], { cwd: project });
+    expect(r.code, r.stderr).toBe(0);
+  });
+
+  it("sync_brings_back_a_config_edited_on_the_instance", async () => {
+    const project = projectDir();
+    writeFileSync(join(project, "tsconfig.json"), TSCONFIG);
+    const s = await instance();
+    const base = bundle(project, [], true);
+    const edited = TSCONFIG.replace('"@/*"', '"~/*"');
+    const now = bundle(
+      tree({ "happyview.toml": TOML, [DOC]: lexicon("one"), "tsconfig.json": edited }),
+      [],
+      true,
+    );
+    s.given("GET", "/admin/project/bundles/base", { body: Buffer.from(base.bytes) });
+    s.given("GET", "/admin/project/bundles/now", { body: Buffer.from(now.bytes) });
+    s.given("GET", "/admin/script-variables", { json: [] });
+    const r = await hpy(home, ["hv", "sync"], { cwd: project });
+    expect(r.code, r.stderr).toBe(0);
+    expect(readFileSync(join(project, "tsconfig.json"), "utf8")).toBe(edited);
   });
 });

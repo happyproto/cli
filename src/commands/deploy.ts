@@ -27,6 +27,12 @@ import {
 import { LOCK_FILE, Lockfile } from "../project/lock.ts";
 import { buildAll, Toolchain } from "../project/modules.ts";
 import { projectRoot } from "../project/prepare.ts";
+import {
+  acceptsRootConfigs,
+  isRootConfig,
+  ROOT_CONFIGS_SINCE,
+  servedVersion,
+} from "../project/root-configs.ts";
 import { bundleFiles, classify } from "../project/sync.ts";
 import * as instance from "./instance.ts";
 
@@ -263,14 +269,32 @@ function projectJson(p: ProjectDeploy): Json {
   };
 }
 
-/** The project as it is sent: its compiled modules built first. */
-async function projectBundle(ctx: Ctx): Promise<Bundle> {
-  const root = projectRoot(ctx);
+/** The project's compiled modules, built before anything is sent. */
+async function buildModules(root: string): Promise<string[]> {
   const built = await buildAll(Toolchain.fromEnv(), root);
-  return bundle(
-    root,
-    built.map(([name]) => name),
+  return built.map(([name]) => name);
+}
+
+/**
+ * The project as `url` takes it: with its root configs only when the instance's HappyView
+ * accepts them, and a warning naming what was left behind when it doesn't.
+ */
+async function projectBundle(
+  ctx: Ctx,
+  root: string,
+  modules: string[],
+  url: string,
+): Promise<Bundle> {
+  const withConfigs = bundle(root, modules, true);
+  const configs = withConfigs.files.filter(isRootConfig);
+  if (configs.length === 0) return withConfigs;
+  const version = await servedVersion(url);
+  if (acceptsRootConfigs(version)) return withConfigs;
+  const left = configs.join(", ");
+  ctx.out.status(
+    `warning: not sending ${left}: ${url} runs ${version === undefined ? "a HappyView that doesn't say its version" : `HappyView ${version}`}, and deploys take root configs from ${ROOT_CONFIGS_SINCE}, so its scripts resolve imports without them`,
   );
+  return bundle(root, modules);
 }
 
 const asFailure = (e: unknown) => Failure.from(e);
@@ -312,9 +336,10 @@ async function warnDerelictHooks(
 export async function run(ctx: Ctx, args: Args): Promise<void> {
   const dryRun = args.dryRun === true;
   const lock = committedLock(ctx);
-  const b = await projectBundle(ctx);
+  const root = projectRoot(ctx);
+  const modules = await buildModules(root);
   try {
-    await deploy(ctx, args, lock, b, dryRun);
+    await deploy(ctx, args, lock, root, modules, dryRun);
   } catch (e) {
     throw asFailure(e);
   }
@@ -324,11 +349,13 @@ async function deploy(
   ctx: Ctx,
   args: Args,
   lock: Lockfile,
-  b: Bundle,
+  root: string,
+  modules: string[],
   dryRun: boolean,
 ): Promise<void> {
   const admin = await instance.admin(ctx, args.url as string | undefined);
   const url = admin.base;
+  const b = await projectBundle(ctx, root, modules, url);
   const installed = await admin.plugins();
   const plan = planPlugins(lock.plugins, installed, args.prunePlugins === true);
   capabilitiesRecorded(plan);

@@ -1,5 +1,6 @@
 // crates/hpy/src/project/bundle.rs: the project as `hpy happyview deploy` sends it:
-// `happyview.toml`, every file under `src/`, and each `[modules]` build, as a gzipped tar that
+// `happyview.toml`, its root editor configs when the instance accepts them, every file under
+// `src/`, and each `[modules]` build, as a gzipped tar that
 // is byte-for-byte the same for the same files, so the instance can tell an unchanged project
 // from a changed one. The bytes must equal Rust's, so the tar writer and the deflate
 // compressor are ports of the crates hpy uses (src/core/tar.ts, src/core/deflate.ts).
@@ -11,6 +12,7 @@ import { ioErrorText } from "../core/io.ts";
 import { rustJoin } from "../core/paths.ts";
 import { Header, TarBuilder, TarError } from "../core/tar.ts";
 import { BUILD_DIR } from "./modules.ts";
+import { isRootConfig } from "./root-configs.ts";
 
 export interface Bundle {
   /** The gzipped tar. */
@@ -81,12 +83,34 @@ function compare(a: Entry, b: Entry): number {
   return Buffer.compare(a.relBytes, b.relBytes) || Buffer.compare(a.path, b.path);
 }
 
+/** The root configs beside `happyview.toml`, as regular files. */
+function rootConfigs(root: string): Entry[] {
+  let names: string[];
+  try {
+    names = readdirSync(root);
+  } catch (e) {
+    throw Failure.runtime(`reading ${root}: ${ioErrorText(e)}`);
+  }
+  const out: Entry[] = [];
+  for (const name of names.filter(isRootConfig)) {
+    const path = rustJoin(root, name);
+    if (lstatSync(path).isSymbolicLink()) {
+      throw Failure.usage(
+        `${name} is a symlink; a deploy sends only regular files, so copy the file there instead`,
+      );
+    }
+    if (isFile(path)) out.push(entry(name, Buffer.from(path)));
+  }
+  return out;
+}
+
 /**
  * Bundles the project at `root` with the builds of `modules`, which must already be in
- * `.happyview/build/`.
+ * `.happyview/build/`, and with its root configs when `withRootConfigs`.
  */
-export function bundle(root: string, modules: readonly string[]): Bundle {
+export function bundle(root: string, modules: readonly string[], withRootConfigs = false): Bundle {
   const files: Entry[] = [entry("happyview.toml", Buffer.from(rustJoin(root, "happyview.toml")))];
+  if (withRootConfigs) files.push(...rootConfigs(root));
   const src = rustJoin(root, "src");
   walk(Buffer.from(src), src, ["src"], files);
   for (const name of modules) {
