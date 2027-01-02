@@ -651,12 +651,17 @@ function parsedVersion(text: string): Version {
   }
 }
 
-/** Refuses a `--happyview-version` that template.toml's requirement doesn't allow. */
-export function refuseOutside(given: string, wanted: VersionReq | undefined): void {
-  if (wanted !== undefined && !wanted.matches(parsedVersion(given)))
+/**
+ * The HappyView version `--happyview-version` names, without a release tag's
+ * `v`, refused when template.toml's requirement doesn't allow it.
+ */
+export function packingVersion(given: string, wanted: VersionReq | undefined): string {
+  const version = parsedVersion(given);
+  if (wanted !== undefined && !wanted.matches(version))
     throw Failure.usage(
       `--happyview-version ${given} is outside template.toml's happyview requirement, ${wanted}`,
     );
+  return version.toString();
 }
 
 /** `template.toml`'s HappyView requirement, which the HappyView that packs it must meet. */
@@ -691,8 +696,10 @@ async function packerFor(ctx: Ctx, args: Args): Promise<Packer> {
   const source = ReleaseSource.fromEnv(env);
   const wanted = templateRequirement(ctx.dir);
   const given = optArg(args.happyviewVersion);
-  if (given !== undefined) refuseOutside(given, wanted);
-  const version = given ?? (await latestVersion(httpClient(), source, HOST_TARGET, wanted));
+  const version =
+    given !== undefined
+      ? packingVersion(given, wanted)
+      : await latestVersion(httpClient(), source, HOST_TARGET, wanted);
   const binary = await ensureBinary(httpClient(), source, cacheRoot(), version, HOST_TARGET, (m) =>
     ctx.out.status(m),
   );
