@@ -1,3 +1,10 @@
+# [1.0.0-alpha.44](https://github.com/happyproto/cli/compare/v1.0.0-alpha.43...v1.0.0-alpha.44) (2027-01-02)
+
+
+### Bug Fixes
+
+* **registry:** take a v-prefixed --happyview-version as its version ([e4630a7](https://github.com/happyproto/cli/commit/e4630a7224fefdcad34c81a2f896e7af2b1a63cc))
+
 # [1.0.0-alpha.43](https://github.com/happyproto/cli/compare/v1.0.0-alpha.42...v1.0.0-alpha.43) (2027-01-01)
 
 
