@@ -1,0 +1,11 @@
+List the installed templates
+
+Usage: hpy happyview template list [OPTIONS]
+
+Options:
+      --json       Print the result as JSON on stdout
+      --url <URL>  List the templates deployed to this instance instead
+      --no-input   Never prompt; fail when a value is missing. Irreversible actions still need
+                   --yes. Implied without a terminal
+  -C <DIR>         Run as if started in DIR
+  -h, --help       Print help
